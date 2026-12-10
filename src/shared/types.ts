@@ -107,7 +107,15 @@ export interface AppData { /** A lock folder other tools also take for heavy run
   /** Each card when the owner last opened or closed it (8 Dec). */ seen?: Record<string, SeenMark>;
   /** Mac and phone alerts (owner 10 Dec). Default: needs. */ alerts?: AlertLevel;
   /** Morning digest (owner 10 Dec): "HH:MM" local or "off"; default 08:00. */ digestAt?: string; /** Local day (YYYY-MM-DD) of the last digest, so it never goes twice a day. */ lastDigestDate?: string; lastDigestAt?: number;
-  /** Paired phones and the push keys (owner 10 Dec). Never logged or shown. */ phone?: { vapid?: { publicKey: string; privateKey: string }; devices: { id: string; name: string; hash: string; at: number; sub?: { endpoint: string; keys: { p256dh: string; auth: string } } | null }[]; host?: string } }
+  /** Paired phones and the push keys (owner 10 Dec). Never logged or shown. */ /** To do items (owner 10 Dec). */ todos?: Todo[];
+  phone?: { vapid?: { publicKey: string; privateKey: string }; devices: { id: string; name: string; hash: string; at: number; sub?: { endpoint: string; keys: { p256dh: string; auth: string } } | null }[]; host?: string } }
+/** To do (owner 10 Dec): today's 3, an inbox, and what got done. Text may hold "- " dot points on new lines. */
+export type TodoList = 'today' | 'inbox' | 'done';
+export interface Todo { id: string; text: string; list: TodoList; at: number; doneAt?: number; /** Sent to a new Claude session */ sentAt?: number; sentTo?: string }
+export type TodoOp =
+  | { op: 'add'; text: string; list?: 'today' | 'inbox' } | { op: 'edit'; id: string; text: string }
+  | { op: 'move'; id: string; list: TodoList; index?: number } | { op: 'tick'; id: string; done: boolean }
+  | { op: 'remove'; id: string } | { op: 'sent'; id: string; name: string };
 /** Off, needs you only, or everything (finished too). */
 export type AlertLevel = 'off' | 'needs' | 'all';
 
@@ -147,6 +155,8 @@ export interface DashApi {
   /** A notification was clicked: open that session (owner 10 Dec). */ onOpen?(cb: (id: string) => void): () => void;
   alerts?: { get(): Promise<AlertLevel>; set(l: AlertLevel): Promise<void>; /** Sends a test alert to the Mac and every phone. */ test?(): Promise<void> };
   /** Pairing phones for alerts and the widget (owner 10 Dec). */
+  /** To do (owner 10 Dec). onSend: quick capture asked for a new session with this text. */
+  todo?: { list(): Promise<Todo[]>; op(o: TodoOp): Promise<Todo[]>; onChange(cb: (l: Todo[]) => void): () => void; onSend(cb: (t: { text: string; id?: string }) => void): () => void; send(text: string, id?: string): void; closeCapture(): void; onCaptureShow(cb: () => void): () => void };
   phone?: { code(): Promise<string>; list(): Promise<{ id: string; name: string; at: number; push: boolean }[]>; remove(id: string): Promise<void> };
   ui(): Promise<{ expanded: string[]; heights: Record<string, number>; setups: string[]; recentDirs: string[] }>;
   term: {

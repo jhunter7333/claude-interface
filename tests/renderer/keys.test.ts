@@ -17,6 +17,9 @@ test('on the board: N new, ⌘K jump, Esc collapse last, X close ready', () => {
   expect(routeKey(k('n'), 'board')).toBe('new');
   expect(routeKey(k('g'), 'board')).toBe('all');
   expect(routeKey(k('g'), 'terminal')).toBeNull();
+  expect(routeKey(k('t'), 'board')).toBe('todo');
+  expect(routeKey(k('t'), 'terminal')).toBeNull();
+  expect(routeKey(k('t'), 'field')).toBeNull();
   expect(routeKey(k('k', { meta: true }), 'board')).toBe('jump');
   expect(routeKey(k('Escape'), 'board')).toBe('collapseLast');
   expect(routeKey(k('x'), 'board')).toBe('closeFocused');

@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
-import type { Action, ActionResult, BoardSnapshot, DashApi, Session } from '../shared/types';
+import type { Action, ActionResult, BoardSnapshot, DashApi, Session, Todo } from '../shared/types';
+import { TodoDrawer } from './components/TodoDrawer';
+import { todoView } from '../shared/todos';
 import { Confirm } from './components/Confirm';
 import { NewSession } from './components/NewSession';
 import { Jump } from './components/Jump';
@@ -32,6 +34,9 @@ export function App() {
   const [ui, setUi] = useState<Awaited<ReturnType<DashApi['ui']>> | null>(null);
   const [installing, setInstalling] = useState(true);
   const [creating, setCreating] = useState(false);
+  /** A to-do going to a new session (owner 10 Dec): fills in New session, then the item is marked as sent. */
+  const [prefill, setPrefill] = useState<{ text: string; id?: string } | null>(null);
+  useEffect(() => dash()?.todo?.onSend(t => { refreshUi(); setPrefill(t); setCreating(true); }), []);
   const [error, setError] = useState<string | null>(null);
   const refreshUi = () => dash()?.ui().then(setUi) ?? setUi({ expanded: [], heights: {}, setups: [], recentDirs: [] });
   useEffect(() => { refreshUi(); }, []);
@@ -39,16 +44,21 @@ export function App() {
   const api = dash();
   const run = async (a: Action) => {
     const r = await api?.act(a);
-    if (r && !r.ok) setError(r.reason); else setCreating(false);
+    if (r && !r.ok) setError(r.reason);
+    else {
+      if (a.type === 'new' && prefill?.id) void api?.todo?.op({ op: 'sent', id: prefill.id, name: a.req.name || a.req.prompt.split('\n')[0].slice(0, 40) });
+      setCreating(false); setPrefill(null);
+    }
     refreshUi();
   };
   return (
     <>
-      <Board roomyMax={roomyMaxFor(small)} snapshot={snapshot} initialExpanded={ui.expanded} heights={ui.heights} onUi={a => api?.act(a)} loadConversation={api?.conversation} onNew={() => { refreshUi(); setCreating(true); }} />
+      <Board roomyMax={roomyMaxFor(small)} snapshot={snapshot} initialExpanded={ui.expanded} heights={ui.heights} onUi={a => api?.act(a)} loadConversation={api?.conversation} onNew={() => { refreshUi(); setPrefill(null); setCreating(true); }}
+        onSendTodo={t => { refreshUi(); setPrefill({ text: t.text, id: t.id }); setCreating(true); }} />
       {creating && api && (
-        <NewSession recentDirs={ui.recentDirs} setups={ui.setups} teams={[...new Set(snapshot.sessions.filter(s => s.group && !s.closedAt).map(s => s.group!))]} countTasks={api.countTasks} pickFile={api.pickFile} pickFolder={api.pickFolder}
+        <NewSession key={prefill?.id ?? prefill?.text ?? 'blank'} initialPrompt={prefill?.text} recentDirs={ui.recentDirs} setups={ui.setups} teams={[...new Set(snapshot.sessions.filter(s => s.group && !s.closedAt).map(s => s.group!))]} countTasks={api.countTasks} pickFile={api.pickFile} pickFolder={api.pickFolder}
           onStart={req => void run({ type: 'new', req })} onStartSetup={name => void run({ type: 'startSetup', name })}
-          onSaveSetup={name => void run({ type: 'saveSetup', name })} onClose={() => setCreating(false)} />
+          onSaveSetup={name => void run({ type: 'saveSetup', name })} onClose={() => { setCreating(false); setPrefill(null); }} />
       )}
       {error && <Confirm title="That didn’t work" okLabel="OK" onOk={() => setError(null)} onCancel={() => setError(null)}><p class="dim2">{error}</p></Confirm>}
       {installing && <InstallScreen onDone={() => setInstalling(false)} />}
@@ -56,10 +66,14 @@ export function App() {
   );
 }
 
-export interface BoardProps { snapshot: BoardSnapshot; initialExpanded: string[]; heights?: Record<string, number>; onUi: (a: Action) => Promise<ActionResult> | void; onNew?: () => void; loadConversation?: LoadConversation;
+export interface BoardProps { snapshot: BoardSnapshot; initialExpanded: string[]; heights?: Record<string, number>; onUi: (a: Action) => Promise<ActionResult> | void; onNew?: () => void; loadConversation?: LoadConversation; /** → Claude on a to-do */ onSendTodo?: (t: Todo) => void;
   /** With this many sessions or fewer, all of them sit open across the screen (owner 7 Dec); 0 turns it off. */ roomyMax?: number }
 
-export function Board({ snapshot, initialExpanded, heights = {}, onUi, onNew = () => {}, loadConversation, roomyMax = 0 }: BoardProps) {
+export function Board({ snapshot, initialExpanded, heights = {}, onUi, onNew = () => {}, loadConversation, roomyMax = 0, onSendTodo = () => {} }: BoardProps) {
+  // To do (owner 10 Dec): T opens the drawer; the list lives in the app data and updates from quick capture too.
+  const [todoOpen, setTodoOpen] = useState(false);
+  const [todos, setTodos] = useState<Todo[]>([]);
+  useEffect(() => { const t = dash()?.todo; if (!t) return; void t.list().then(setTodos); return t.onChange(setTodos); }, []);
   const sections = splitSections(snapshot.sessions);
   // One session open at a time, in place (owner 7 Dec): it grows where it sits and the cards around it fill in.
   const [focused, setFocused] = useState<string | null>(() => initialExpanded[initialExpanded.length - 1] ?? null);
@@ -152,7 +166,9 @@ export function Board({ snapshot, initialExpanded, heights = {}, onUi, onNew = (
       if (!cmd) return;
       e.preventDefault(); e.stopPropagation();
       const focusedKey = (el?.closest('.k7') as HTMLElement | null)?.dataset.key;
-      if (cmd === 'blur') (el as HTMLElement | null)?.blur?.();
+      if (cmd === 'todo') setTodoOpen(x => !x);
+      else if (todoOpen && cmd === 'collapseLast') setTodoOpen(false);
+      else if (cmd === 'blur') (el as HTMLElement | null)?.blur?.();
       else if (cmd === 'new') onNew();
       else if (cmd === 'all') setAllOpen(true);
       else if (cmd === 'jump') setJumping(true);
@@ -295,7 +311,7 @@ export function Board({ snapshot, initialExpanded, heights = {}, onUi, onNew = (
       {darrow && <AwayScreen sessions={snapshot.sessions} needs={sections.needs} forecast={snapshot.forecast} onClose={() => setDarrow(false)}
         onOpen={id => { const s = snapshot.sessions.find(x => x.id === id); if (s) setTimeout(() => openFocus(key(s)), 560); }} />}
       <main class="main" ref={mainEl} onWheel={onWheel} style={{ '--cols': colsFor(box.width - 4), '--tcols': colsFor(box.width - 38) } as any}>
-        <TopBar snapshot={snapshot} onNew={onNew} onJump={() => setJumping(true)} onAct={act} onAll={() => setAllOpen(true)}
+        <TopBar snapshot={snapshot} todoCount={todoView(todos, now).open} onTodo={() => setTodoOpen(x => !x)} onNew={onNew} onJump={() => setJumping(true)} onAct={act} onAll={() => setAllOpen(true)}
           onSupport={() => { const sup = openSupport(snapshot.sessions); if (sup) openFocus(key(sup)); else void act({ type: 'support' }); }} />
         <div class="fit">
         {roomy ? (
@@ -343,6 +359,8 @@ export function Board({ snapshot, initialExpanded, heights = {}, onUi, onNew = (
           <button class="key" onClick={() => { const ids = undo.ids; setUndo(null); for (const id of ids) void act({ type: 'reopen', id }); }}>Undo</button>
         </div>
       )}
+      {todoOpen && <TodoDrawer todos={todos} now={now} onClose={() => setTodoOpen(false)} onOp={o => void dash()?.todo?.op(o)}
+        onSend={t => { setTodoOpen(false); onSendTodo(t); }} />}
       {jumping && (
         <Jump sessions={snapshot.sessions} onClose={() => setJumping(false)} onPick={s => {
           setJumping(false);

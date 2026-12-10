@@ -12,6 +12,11 @@ const api: DashApi = {
   act: a => ipcRenderer.invoke('act', a),
   onOpen: cb => on<string>('open', cb),
   alerts: { get: () => ipcRenderer.invoke('alerts:get'), set: l => ipcRenderer.invoke('alerts:set', l), test: () => ipcRenderer.invoke('alerts:test') },
+  todo: {
+    list: () => ipcRenderer.invoke('todo:list'), op: o => ipcRenderer.invoke('todo:op', o), onChange: cb => on('todo:changed', cb),
+    onSend: cb => on('todo:send', cb), send: (text, id) => ipcRenderer.send('todo:send', text, id),
+    closeCapture: () => ipcRenderer.send('capture:close'), onCaptureShow: cb => on<void>('capture:show', () => cb()),
+  },
   phone: { code: () => ipcRenderer.invoke('phone:code'), list: () => ipcRenderer.invoke('phone:list'), remove: id => ipcRenderer.invoke('phone:remove', id) },
   ui: () => ipcRenderer.invoke('ui'),
   // Asked once at start (the first send can land before the page listens), then kept current.

@@ -15,11 +15,12 @@ export interface NewSessionProps {
   recentDirs: string[]; setups: string[]; /** Open teams a new session can join. */ teams?: string[];
   countTasks: (path: string) => Promise<{ done: number; total: number } | null>;
   pickFile: () => Promise<string | null>; pickFolder: () => Promise<string | null>;
+  /** Filled in from a to-do (owner 10 Dec). */ initialPrompt?: string;
   onStart: (r: NewSessionRequest) => void; onStartSetup: (name: string) => void; onSaveSetup: (name: string) => void; onClose: () => void;
 }
 
 export function NewSession(p: NewSessionProps) {
-  const [prompt, setPrompt] = useState('');
+  const [prompt, setPrompt] = useState(p.initialPrompt ?? '');
   const [dirs, setDirs] = useState(p.recentDirs);
   const [cwd, setCwd] = useState(p.recentDirs[0] ?? '');
   const [kind, setKind] = useState<SessionKind>('Plain');

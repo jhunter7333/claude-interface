@@ -7,7 +7,8 @@ import { Phones } from './phone/devices';
 import { startPhoneServer } from './phone/server';
 import { phoneStatus } from './phone/status';
 import { pushAll } from './phone/push';
-import type { AlertLevel } from '../shared/types';
+import type { AlertLevel, TodoOp } from '../shared/types';
+import { applyTodo } from '../shared/todos';
 import { AwayEngine } from './awayEngine';
 import { readFileSync } from 'node:fs';
 import { ghosttyUsesBackquote } from '../shared/ghostty';
@@ -18,7 +19,7 @@ import { buildDigest, digestDue, dayOf } from './digest';
 fixPath();
 import { homedir, tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import type { Action, ActionResult, BoardSnapshot, Session } from '../shared/types';
 import { saveDrop } from './drops';
@@ -253,6 +254,22 @@ app.whenReady().then(async () => {
   ipcMain.handle('away:state', () => away?.state() ?? null);
   ipcMain.handle('away:start', (_e, kind: 'out' | 'sleep') => away!.start(kind === 'sleep' ? 'sleep' : 'out'));
   ipcMain.handle('away:back', () => away!.back());
+  // To do (owner 10 Dec): one list in the app data; every window hears each change.
+  ipcMain.handle('todo:list', () => store.get().todos ?? []);
+  ipcMain.handle('todo:op', (_e, o: TodoOp) => {
+    let next = store.get().todos ?? [];
+    store.update(d => { d.todos = next = applyTodo(d.todos ?? [], o, Date.now(), () => randomUUID().slice(0, 8)); });
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.send('todo:changed', next);
+    return next;
+  });
+  // Quick capture asked for a new session: the board comes to the front with New session filled in.
+  ipcMain.on('todo:send', (_e, text: string, id?: string) => {
+    capture?.hide();
+    if (!win) return;
+    win.show(); app.focus({ steal: true }); win.focus();
+    win.webContents.send('todo:send', { text: String(text), ...(id ? { id: String(id) } : {}) });
+  });
+  ipcMain.on('capture:close', () => capture?.hide());
   // Mac alerts (owner 10 Dec): a notification when a session starts needing you; quiet while you are looking at it.
   const level = (): AlertLevel => store.get().alerts ?? 'needs';
   ipcMain.handle('alerts:get', () => level());
@@ -340,6 +357,33 @@ function setMenu(): void {
   ]));
 }
 
+/** Quick capture (owner 10 Dec): a one-line box over any app. A panel, so it floats without bringing the board forward. */
+let capture: BrowserWindow | null = null;
+const CAPTURE_W = 600, CAPTURE_H = 118;
+function toggleCapture(): void {
+  if (capture?.isVisible()) { capture.hide(); return; }
+  if (!capture) {
+    const c = new BrowserWindow({
+      width: CAPTURE_W, height: CAPTURE_H, frame: false, resizable: false, minimizable: false, maximizable: false, fullscreenable: false,
+      skipTaskbar: true, alwaysOnTop: true, type: 'panel', show: false, backgroundColor: '#121212', hasShadow: true,
+      webPreferences: { preload: join(__dirname, '../preload/index.mjs'), contextIsolation: true, sandbox: false },
+    });
+    c.on('blur', () => c.hide());
+    c.on('closed', () => { capture = null; });
+    c.webContents.on('will-navigate', e => e.preventDefault());
+    c.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    const dev = devRendererUrl(app.isPackaged, process.env);
+    if (dev) void c.loadURL(`${dev}#capture`);
+    else void c.loadFile(join(__dirname, '../renderer/index.html'), { hash: 'capture' });
+    capture = c;
+  }
+  const c = capture;
+  const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  c.setPosition(Math.round(a.x + (a.width - CAPTURE_W) / 2), Math.round(a.y + a.height * 0.26));
+  const show = () => { c.show(); c.focus(); c.webContents.send('capture:show'); };
+  if (c.webContents.isLoading()) c.webContents.once('did-finish-load', show); else show();
+}
+
 /** ⌘` shows the board at the front, or hides it. Tells the owner once if Ghostty also uses it or it is taken. */
 function setHotkey(): void {
   const ok = globalShortcut.register('CommandOrControl+`', () => {
@@ -347,6 +391,11 @@ function setHotkey(): void {
     if (win.isVisible() && win.isFocused()) win.hide();
     else { win.show(); win.focus(); }
   });
+  // ⌃T (owner 10 Dec): quick capture from any app. Told once if another app has it.
+  if (!globalShortcut.register('Control+T', toggleCapture) && !store.get().notes?.captureTaken) {
+    store.update(d => { (d.notes ??= {}).captureTaken = true; });
+    void dialog.showMessageBox(win!, { message: '⌃T is taken by another app, so quick capture has no shortcut. The To do button on the board still works.' });
+  }
   const configs = [join(HOME, '.config/ghostty/config'), join(HOME, 'Library/Application Support/com.mitchellh.ghostty/config')];
   const ghostty = configs.some(p => { try { return ghosttyUsesBackquote(readFileSync(p, 'utf8')); } catch { return false; } });
   const note = !ok ? 'hotkeyTaken' : ghostty ? 'ghosttyBackquote' : null;
