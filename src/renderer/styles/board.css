@@ -278,3 +278,8 @@ button.bez:focus-visible { outline:1px solid #7c3aed; outline-offset:-1px; }
 .topbar .alerts { display:inline-flex; align-items:center; gap:6px; font:10.5px ui-monospace,Menlo,monospace; letter-spacing:.06em; }
 .paircode { font:600 34px ui-monospace,Menlo,monospace; letter-spacing:.18em; color:#f0f0f0; margin:14px 0 6px; }
 .phones { list-style:none; margin:14px 0 0; padding:0; } .phones li { display:flex; gap:12px; align-items:center; padding:6px 0; border-top:1px solid #222; font:12px ui-monospace,Menlo,monospace; } .phones li span:first-child { flex:1; }
+/* Decisions row in Needs you (owner 10 Dec): neutral grey until one is over 24 h, then the orange needs-you look. */
+.needs button.dec:not(.late) { background:#111; border-color:#262626; }
+.needs button.dec:not(.late):hover { background:#161616; border-color:#3a3a3a; }
+.needs button.dec:not(.late) b { color:#cfcfcf; } .needs button.dec:not(.late) b .led { background:#6a6a6a; } .needs button.dec:not(.late) b em { color:#6a6a6a; }
+.needs button.dec:not(.late) > span { color:#8a8a8a; }

@@ -204,3 +204,22 @@ test('owner 10 Dec: the widget and page show decisions', () => {
   expect(page('PUB')).toMatch(/decisions\.open/);
   expect(page('PUB')).toContain('#decisions');
 });
+
+test('owner 10 Dec: the phone keeps a separate undo strip for decisions, and says where a session closed', () => {
+  const p = page('PUB');
+  expect(p).toContain('id="dundo"');
+  expect(p).toContain("$('dundob').onclick");
+  expect(p).not.toMatch(/\$\('undob'\)\.onclick = \(\) => \{ if \(decPend\)/);
+  expect(p).toContain("show('dundo', true)");
+  expect(p).toContain('function sessionNote');
+  expect(p).toContain('nothing will undo it');
+  expect(p).toMatch(/didAt >= 0 && p\.label/);
+});
+
+test('owner 10 Dec: the phone Needs you section carries a Decisions row that opens the Decisions tab', () => {
+  const p = page('PUB');
+  expect(p).toContain('function decisionsRow');
+  expect(p).toContain('href="#decisions"><div class="hd"><div class="who"><div class="nm">Decisions');
+  expect(p).toContain("late ? ' turn' : ''");
+  expect(p).toContain('+ decisionsRow(d)');
+});

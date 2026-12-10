@@ -1,4 +1,5 @@
 import { notesTyped } from '../../shared/notes';
+import { CLOSED_CONFIRM, closedWentAhead, sessionNote } from '../../shared/decisionNote';
 // The phone's Home Screen page (owner 10 Dec: an Allow button and a basic read-only list), its service worker, and the
 // Scriptable widget. Dark and flat like the board; orange only for "needs you". No data is in these files.
 export const manifest = () => JSON.stringify({ name: 'Sessions', short_name: 'Sessions', start_url: '/', display: 'standalone', background_color: '#0b0b0b', theme_color: '#0b0b0b', icons: [{ src: '/icon.png', sizes: '180x180', type: 'image/png' }] });
@@ -132,10 +133,13 @@ button{all:unset;display:inline-block;margin:12px 0;padding:10px 14px;border:1px
 <section id="pair" hidden><div class="top"><b>Sessions</b></div><p>On the Mac, click <b>Add phone</b> next to Alerts in the top bar and type the code here.</p>
 <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000"><br><button class="go" id="pairb">Pair</button><div id="perr" class="err"></div></section>
 <section id="allow" hidden><p>Alerts reach this phone when a session needs you.</p><button class="go" id="allowb">Allow notifications</button><div id="aerr" class="err"></div></section>
-<main id="view"></main><div id="meta" class="meta"></div><div id="undo" class="undo" hidden><span id="undot"></span><button id="undob">Undo</button></div>
+<main id="view"></main><div id="meta" class="meta"></div><div id="undo" class="undo" hidden><span id="undot"></span><button id="undob">Undo</button></div><div id="dundo" class="undo" hidden><span id="dundot"></span><button id="dundob">Undo</button></div>
 <script>
 const $ = id => document.getElementById(id), KEY = '${publicKey}', VER = '${ver}';
 ${notesTyped.toString()}
+${sessionNote.toString()}
+${closedWentAhead.toString()}
+const CLOSED_CONFIRM = ${JSON.stringify(CLOSED_CONFIRM)};
 // A newer page on the Mac: reload, so changes arrive without re-adding it (owner 10 Dec).
 async function fresh() { try { const v = await (await fetch('/version', { cache: 'no-store' })).text(); if (VER && v && v !== VER) { location.reload(); return false; } } catch {} return true; }
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
@@ -163,7 +167,15 @@ async function subscribe() {
 function unpair() { token = null; localStorage.removeItem('dashToken'); localStorage.removeItem('dashSub'); render(); }
 
 const usageLine = u => u.runsOutAt && u.resetsAt && u.runsOutAt < u.resetsAt ? '<span class="w">runs out ~' + hour(u.runsOutAt) + '</span>' : u.resetsAt ? 'resets ' + hour(u.resetsAt) : '';
+// Decisions in Needs you (owner 10 Dec): under the blocking sessions; grey until one is over 24 h, then orange. Opens the Decisions tab.
+function decisionsRow(d) {
+  const dc = d.decisions, n = dc ? dc.open : 0; if (!n) return '';
+  const oldest = Math.min.apply(null, dc.items.map(x => x.askedAt)), late = Date.now() - oldest > 86400000, first = dc.items.slice().sort((a, b) => a.askedAt - b.askedAt)[0];
+  return '<a class="card dnr' + (late ? ' turn' : '') + '" href="#decisions"><div class="hd"><div class="who"><div class="nm">Decisions</div></div><span class="badge">' + n + ' waiting · oldest ' + dage(oldest) + '</span></div>'
+    + (first ? '<div class="ln">' + esc(first.question) + '</div>' : '') + '</a>';
+}
 function listView(d) {
+  const dn = d.decisions ? d.decisions.open : 0;
   const needs = d.sessions.filter(s => s.needsYou), rest = d.sessions.filter(s => !s.needsYou), u = d.usage;
   const card = s => { const c = s.card || {}, tone = c.tone || 'idle', line = s.needsYou && s.line ? s.line : (c.now || s.line);
     const pct = s.progress && s.progress.total ? Math.round(100 * s.progress.done / s.progress.total) : null;
@@ -172,7 +184,8 @@ function listView(d) {
   return '<div class="top"><b>Sessions</b><span>' + clock(d.at) + '</span></div>' + tabs('sessions')
     + '<div class="stats"><div class="stat' + (needs.length ? ' o' : '') + '"><b>' + needs.length + '</b><span>Need you</span></div><div class="stat"><b>' + d.sessions.length + '</b><span>Running</span></div>'
     + '<div class="stat"><b>' + (u.weekPct == null ? '—' : Math.round(u.weekPct) + '%') + '</b><span>Week' + (usageLine(u) ? ' · ' + usageLine(u) : '') + '</span></div></div>'
-    + (needs.length ? '<div class="sec o">Needs you · ' + needs.length + '</div>' + needs.map(card).join('') : '')
+    + (needs.length ? '<div class="sec o">Needs you · ' + needs.length + '</div>' + needs.map(card).join('') : (dn ? '<div class="sec">Needs you · 0</div>' : ''))
+    + decisionsRow(d)
     + '<div class="sec">' + (rest.length ? 'Running · ' + rest.length : 'Nothing else running') + '</div>' + rest.map(card).join('');
 }
 function detailView(s) {
@@ -259,7 +272,9 @@ function tickItem(id) {
   $('undot').textContent = 'Removed “' + t.text.split(NL)[0].slice(0, 40) + '”'; show('undo', true);
   clearTimeout(undoTimer); undoTimer = setTimeout(() => { show('undo', false); undoItem = null; }, 7000);
 }
-$('undob').onclick = () => { if (decPend) { decPend = null; clearTimeout(decTimer); show('undo', false); drawDecisions(); return; } if (undoItem) todoDo({ op: 'restore', todo: undoItem.todo, index: undoItem.index }); undoItem = null; show('undo', false); };
+// The Decisions strip and the To do strip are separate: ticking a to-do never cancels a pending decision (owner 10 Dec).
+$('dundob').onclick = () => { if (!decPend) return; decPend = null; clearTimeout(decTimer); show('dundo', false); drawDecisions(); };
+$('undob').onclick = () => { if (undoItem) todoDo({ op: 'restore', todo: undoItem.todo, index: undoItem.index }); undoItem = null; show('undo', false); };
 $('view').addEventListener('click', e => {
   const b = e.target.closest('[data-tick],[data-more],[data-move],[data-edit],[data-save],[data-cancel],[data-to],#tdadd'); if (!b) return;
   const d = b.dataset;
@@ -288,7 +303,7 @@ const dage = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000));
 function decRow(x, n) {
   const open = decOpen === x.id, ahead = x.action === 'went-ahead', rec = dparts(x.recommend).label, id = esc(x.id), late = Date.now() - x.askedAt > 86400000;
   let h = '<div class="ti' + (open ? ' open' : '') + '" data-dopen="' + id + '"><span class="n ' + (ahead ? 'g' : 's') + '">' + n + '</span><div class="t"><span>' + esc(x.question) + '</span><span class="l2">' + (ahead ? 'Did: ' : 'Recommends: ') + esc(rec) + '</span>'
-    + '<span class="dm">' + esc((x.askedBy || []).join(', ')) + ' · ' + (late ? '<span class="late">' + dage(x.askedAt) + '</span>' : dage(x.askedAt)) + '</span></div><button class="fold" aria-label="' + (open ? 'Fold' : 'Open') + '">' + (open ? '▾' : '▸') + '</button></div>';
+    + '<span class="dm">' + esc((x.askedBy || []).join(', ')) + ' · ' + (late ? '<span class="late">' + dage(x.askedAt) + '</span>' : dage(x.askedAt)) + (sessionNote(x) ? ' · ' + esc(sessionNote(x)) : '') + '</span></div><button class="fold" aria-label="' + (open ? 'Fold' : 'Open') + '">' + (open ? '▾' : '▸') + '</button></div>';
   if (!open) return h;
   const did = (x.options || []).findIndex(o => dparts(o).label.toLowerCase() === rec.toLowerCase()), rule = x.id in decRule ? decRule[x.id] : !!x.lasting;
   h += '<div class="dx">' + (x.why ? '<p class="why">' + esc(x.why) + '</p>' : '');
@@ -297,7 +312,7 @@ function decRow(x, n) {
   h += '<div class="own"><textarea id="dwn" rows="1" placeholder="Or write your own…">' + esc(decOwn) + '</textarea><button data-dsend="1" data-id="' + id + '">Send</button></div>';
   h += '<div class="acts">' + (ahead ? '<button class="ok" data-dkeep="1" data-id="' + id + '">Keep</button><button data-dundo="1" data-id="' + id + '">Undo</button>' : '')
     + '<button class="rule" data-drule="1" data-id="' + id + '" aria-pressed="' + rule + '"><b class="' + (rule ? '' : 'off') + '"></b>Make it a rule</button></div>';
-  h += '<div class="kv">' + (x.undo ? '<span>' + (ahead ? 'To undo' : 'Skipped') + '</span><span>' + esc(x.undo) + '</span>' : '') + '<span>Asked by</span><span>' + esc((x.askedBy || []).join(', ') + ' · ' + clock(x.askedAt)) + '</span></div></div>';
+  h += '<div class="kv">' + (x.undo ? '<span>' + (ahead ? 'To undo' : 'Skipped') + '</span><span>' + esc(x.undo) + '</span>' : '') + '<span>Asked by</span><span>' + esc((x.askedBy || []).join(', ') + ' · ' + clock(x.askedAt)) + '</span>' + (sessionNote(x) ? '<span>Session</span><span>' + esc(sessionNote(x)) + '</span>' : '') + '</div></div>';
   return h;
 }
 function drawDecisions() {
@@ -314,7 +329,7 @@ function drawDecisions() {
 }
 async function decFlush() {
   clearTimeout(decTimer); const p = decPend; if (!p) return;
-  decPend = null; show('undo', false);
+  decPend = null; show('dundo', false);
   try {
     const r = await api('/decision', { method: 'POST', body: JSON.stringify(p.body), keepalive: true });
     if (r.status === 401) return unpair();
@@ -324,19 +339,21 @@ async function decFlush() {
   load();
 }
 function decAnswer(x, text, undo) {
+  // Overruling what a closed session did: nothing will undo it, so ask first.
+  if (undo && closedWentAhead(x) && !confirm(CLOSED_CONFIRM)) return;
   decFlush();
   decPend = { id: x.id, body: { id: x.id, text, rule: x.id in decRule ? decRule[x.id] : !!x.lasting, undo } };
   decOpen = null; decOwn = '';
-  $('undot').textContent = 'Sent “' + x.question.slice(0, 40) + '”'; show('undo', true);
+  $('dundot').textContent = 'Sent “' + x.question.slice(0, 40) + '”'; show('dundo', true);
   decTimer = setTimeout(decFlush, 5000);
   drawDecisions();
 }
 $('view').addEventListener('click', e => {
   const b = e.target.closest('[data-dopen],[data-dopt],[data-dsend],[data-dkeep],[data-dundo],[data-drule]'); if (!b) return;
   const d = b.dataset, id = d.id || d.dopen, x = decs().items.find(i => i.id === id); if (!x) return;
-  const ahead = x.action === 'went-ahead', rec = dparts(x.recommend).label.toLowerCase();
+  const ahead = x.action === 'went-ahead', rec = dparts(x.recommend).label.toLowerCase(), didAt = (x.options || []).findIndex(o => dparts(o).label.toLowerCase() === rec);
   if (d.dopen) { decOpen = decOpen === id ? null : id; decOwn = ''; drawDecisions(); }
-  else if (d.dopt != null) { const i = Number(d.dopt), p = dparts(x.options[i] || ''); decAnswer(x, p.label, ahead && p.label.toLowerCase() !== rec); }
+  else if (d.dopt != null) { const i = Number(d.dopt), p = dparts(x.options[i] || ''); decAnswer(x, p.label, ahead && didAt >= 0 && p.label.toLowerCase() !== rec); }
   else if (d.dsend) { const v = ($('dwn') || {}).value; if (v && v.trim()) decAnswer(x, v.trim(), false); }
   else if (d.dkeep) decAnswer(x, 'yes, keep it', false);
   else if (d.dundo) decAnswer(x, 'undo it', true);

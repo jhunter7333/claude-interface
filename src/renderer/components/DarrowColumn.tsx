@@ -7,7 +7,8 @@ import { DarrowAsk } from './DarrowAsk';
 import { useDarrow, useMood } from '../darrow';
 import { useEnter } from '../slide';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Action, LockState, Session, Todo } from '../../shared/types';
+import type { Action, DecisionsSnapshot, LockState, Session, Todo } from '../../shared/types';
+import { age } from './DecisionsDrawer';
 import type { QueueView } from '../../main/queues';
 import { QueuePanel } from './QueuePanel';
 import { createOrb } from '../orb.js';
@@ -25,9 +26,10 @@ const list = (xs: string[], sep = ', ') => {
 };
 /** Darrow's brief (owner 7 Dec): short and plain, just who needs you, who is working and who is waiting. What each is
  *  doing is in Right now, just below, so it is not repeated here. Templates, no model. */
-export function darrowLine(all: Session[]): string {
+export function darrowLine(all: Session[], decisions = 0): string {
   const open = all.filter(s => !s.closedAt && !s.ended);
-  if (!open.length) return 'No sessions yet.';
+  const waiting = decisions > 0 ? ` ${n(decisions, 'decision is', 'decisions are')} waiting.` : '';
+  if (!open.length) return decisions > 0 ? waiting.trim() : 'No sessions yet.';
   // Same rule as the Needs you list (owner 7 Dec: two Your turn cards, yet "Nothing needs you").
   const turn = (s: Session) => (yourTurn(s) || stoppedShort(s)) && s.state !== 'ask' && s.state !== 'stall';
   const needs = open.filter(s => s.state === 'ask' || s.state === 'stall' || turn(s));
@@ -35,7 +37,7 @@ export function darrowLine(all: Session[]): string {
   const wait = open.filter(s => s.state === 'wait' && !turn(s));
   const say = (xs: Session[], one: string, many: string) => `${list(xs.map(who))} ${xs.length === 1 ? one : many}.`;
   return [
-    needs.length ? say(needs, 'needs you', 'need you') : 'Nothing needs you.',
+    needs.length ? say(needs, 'needs you', 'need you') : decisions > 0 ? `Nothing is blocked.${waiting}` : 'Nothing needs you.',
     work.length ? say(work, 'is working', 'are working') : '',
     wait.length ? say(wait, 'is waiting', 'are waiting') : '',
   ].filter(Boolean).join(' ');
@@ -69,7 +71,7 @@ export function askText(s: Session): string {
   return q.replace(/\*\*|`/g, '');
 }
 
-export function DarrowColumn({ sessions, needs = [], onOpen = () => {}, onAct = () => {}, onDarrow = () => {}, screen = false, queues, lock, today, onTodo, onTick }: { /** Today's 3 at the foot of the column (owner 10 Dec) */ today?: Todo[]; onTodo?: () => void; onTick?: (t: Todo) => void; sessions: Session[]; needs?: Session[]; queues?: QueueView[]; lock?: LockState; onOpen?: (s: Session) => void; onAct?: (a: Action) => unknown; onDarrow?: () => void; /** Darrow's screen is open: list the sessions */ screen?: boolean }) {
+export function DarrowColumn({ sessions, needs = [], onOpen = () => {}, onAct = () => {}, onDarrow = () => {}, screen = false, queues, lock, today, onTodo, onTick, decisions, onDecisions }: { /** Decisions waiting, under the blocking sessions (owner 10 Dec) */ decisions?: DecisionsSnapshot; onDecisions?: () => void; /** Today's 3 at the foot of the column (owner 10 Dec) */ today?: Todo[]; onTodo?: () => void; onTick?: (t: Todo) => void; sessions: Session[]; needs?: Session[]; queues?: QueueView[]; lock?: LockState; onOpen?: (s: Session) => void; onAct?: (a: Action) => unknown; onDarrow?: () => void; /** Darrow's screen is open: list the sessions */ screen?: boolean }) {
   const d = useDarrow();
   const mood = useMood();
   const orb = useRef<ReturnType<typeof createOrb> | null>(null);
@@ -79,13 +81,14 @@ export function DarrowColumn({ sessions, needs = [], onOpen = () => {}, onAct = 
   useEnter(col, '.needs > button, .rnow > button, .qlane');
   useEffect(() => { if (canvas.current?.getContext('2d')) orb.current = createOrb(canvas.current, { state: 'idle', palette: 'purple', size: 1000, density: 1, halo: true }); }, []);
   const now = nowLines(sessions);
+  const waiting = decisions?.counts.open ?? 0;
   return (
     <aside class="bayc" ref={col}>
       {/* Pressing Darrow opens his screen (owner 7 Dec). */}
       <button class="bez" onClick={onDarrow} title="Talk to Darrow"><span class="corner" style={{ top: '10px', left: '12px' }}>DARROW</span><canvas ref={canvas} width={580} height={580} style={{ width: '290px', height: '290px' }} /></button>
       {/* What he last said stays three minutes, then the brief comes back. */}
       {/* On his screen the brief and Ask box move to the stage, so they are not repeated here. */}
-      {!screen && <div class="say" key={d.busy ? 'busy' : d.saidAt}>{d.busy ? 'Thinking…' : d.said && Date.now() - d.saidAt < 180_000 ? <Words text={realNames(d.said, nameMap(sessions))} ms={d.talking ? d.sayMs : 0} /> : darrowLine(sessions)}</div>}
+      {!screen && <div class="say" key={d.busy ? 'busy' : d.saidAt}>{d.busy ? 'Thinking…' : d.said && Date.now() - d.saidAt < 180_000 ? <Words text={realNames(d.said, nameMap(sessions))} ms={d.talking ? d.sayMs : 0} /> : darrowLine(sessions, decisions?.counts.open ?? 0)}</div>}
       {!screen && <DarrowAsk onAct={onAct} speak={false} />}
       {screen ? <SessionList sessions={sessions} onOpen={onOpen} /> : <>
       <div class={`needs${needs.length ? ' on' : ''}`}>
@@ -96,7 +99,8 @@ export function DarrowColumn({ sessions, needs = [], onOpen = () => {}, onAct = 
               <b><span class={`led ${s.state}`} />{label(s)}<em>Open ›</em></b><span>{askText(s)}</span>
             </button>
           ))
-          : <div class="none">Nothing needs you.</div>}
+          : <div class="none">{waiting > 0 ? 'Nothing is blocked.' : 'Nothing needs you.'}</div>}
+        {waiting > 0 && onDecisions && <DecisionsRow data={decisions!} now={Date.now()} onClick={onDecisions} />}
       </div>
       <div class="rnow">
         <div class="nh"><span class="lbl">Right now</span>{now.length > 0 && <span class="n">{now.length}</span>}</div>
@@ -111,6 +115,18 @@ export function DarrowColumn({ sessions, needs = [], onOpen = () => {}, onAct = 
       {today && <TodayPanel today={today} onTodo={onTodo} onTick={onTick} />}
       </>}
     </aside>
+  );
+}
+
+/** Decisions in Needs you (owner 10 Dec): below the blocking sessions, grey while all are under 24 h, orange once one is over. */
+export function DecisionsRow({ data, now, onClick }: { data: DecisionsSnapshot; now: number; onClick: () => void }) {
+  const n = data.counts.open, oldest = data.counts.oldestAt, late = oldest != null && now - oldest > 24 * 3_600_000;
+  const first = data.items[0];
+  return (
+    <button class={`dec${late ? ' late' : ''}`} onClick={onClick} title="Open Decisions (D)">
+      <b><span class="led" />Decisions · {n} waiting{oldest != null ? ` · oldest ${age(now, oldest)}` : ''}<em>Open ›</em></b>
+      {first && <span>{first.question}</span>}
+    </button>
   );
 }
 
