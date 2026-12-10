@@ -10,6 +10,7 @@ import { pushAll } from './phone/push';
 import type { AlertLevel, DecisionAnswer, TodoOp } from '../shared/types';
 import { answerDecision, namesMap, readAnswered, readDecisions } from './decisions';
 import { Nudger } from './nudge';
+import { recentDirs } from './recentDirs';
 import { mkdirSync, watch as fsWatch } from 'node:fs';
 import { applyTodo } from '../shared/todos';
 import { AwayEngine } from './awayEngine';
@@ -198,8 +199,7 @@ app.whenReady().then(async () => {
     const ui = d.ui ?? {};
     const expanded = Object.entries(ui).filter(([, m]) => m.expanded).map(([k]) => k);
     const heights = Object.fromEntries(Object.entries(ui).filter(([, m]) => m.termHeight).map(([k, m]) => [k, m.termHeight!]));
-    const recentDirs = [...new Set(registry.snapshot().sessions.map(s => s.cwd).filter(Boolean))].slice(0, 12);
-    return { expanded, heights, setups: d.setups.map(s => s.name), recentDirs };
+    return { expanded, heights, setups: d.setups.map(s => s.name), recentDirs: recentDirs(registry.snapshot().sessions.map(s => s.cwd)) };
   });
   // Terminals are keyed by tmux name (stable across the pending → real id swap); outside sessions have none.
   // Plain shell tabs (spec 7.5): tmux sessions named shell-N running the login shell, not Claude.
