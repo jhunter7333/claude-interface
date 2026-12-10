@@ -11,6 +11,7 @@ export interface DevPlan {
   /** dash-queues.json and dash-queue-access.json are never written. */ writeQueueFiles: boolean;
   /** ~/.claude/dash-sessions.json (names for `decide`) is never written. */ writeSessionNames: boolean;
   heavyLock: (home: string) => string;
+  /** The decisions pile: the dev copy has its own, never ~/.claude/decisions. */ decisionsDir: (home: string) => string;
   phonePort: number;
   /** No push to phones. */ pushPhones: boolean;
   notifyTitle: (t: string) => string;
@@ -30,6 +31,7 @@ export function devPlan(env: Record<string, string | undefined>): DevPlan {
     installHooks: !dev,
     writeQueueFiles: !dev,
     writeSessionNames: !dev,
+    decisionsDir: home => join(home, dev ? '.claude/decisions-dev' : '.claude/decisions'),
     heavyLock: home => join(home, dev ? '.dash-dev' : '.dash', 'heavy.lock'),
     phonePort: Number(env.DASH_PHONE_PORT) || (dev ? 47832 : 47822),
     pushPhones: !dev,

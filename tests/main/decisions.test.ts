@@ -67,3 +67,27 @@ test('owner 10 Dec: the snapshot lists oldest first and counts what was answered
   expect(r.items.map(i => i.id)).toEqual(['a']);
   expect(r.answeredToday).toEqual({ count: 1, rules: 1 });
 });
+
+test('owner 10 Dec: toView carries each asker\'s status: working, idle or closed', () => {
+  const d = mk('a', { askers: [
+    { sessionId: 's1', cwd: '/x/A', branch: null, at: NOW }, { sessionId: 's2', cwd: '/x/B', branch: null, at: NOW }, { sessionId: 's3', cwd: '/x/C', branch: null, at: NOW }, { sessionId: null, cwd: '/x/D', branch: null, at: NOW }] });
+  const v = toView(d, { s1: { name: 'One', live: true, state: 'working' }, s2: { name: 'Two', live: true, state: 'idle' }, s3: { name: 'Three', live: false, state: 'closed' } });
+  expect(v.askers).toEqual([{ name: 'One', state: 'working' }, { name: 'Two', state: 'idle' }, { name: 'Three', state: 'closed' }, { name: 'D', state: 'closed' }]);
+});
+
+test('owner 10 Dec: an open copy of an answered id is dropped and deleted', () => {
+  const root = store([mk('20261210-1200-ab12'), mk('20261210-1300-cd34')]);
+  mkdirSync(join(root, 'answered'), { recursive: true });
+  writeFileSync(join(root, 'answered', '20261210-1200-ab12.json'), JSON.stringify(mk('20261210-1200-ab12')));
+  expect(readOpen(root).map(d => d.id)).toEqual(['20261210-1300-cd34']);
+  expect(existsSync(join(root, 'open', '20261210-1200-ab12.json'))).toBe(false);
+});
+
+test('owner 10 Dec: the app answers under the same item lock decide uses', () => {
+  const root = store([mk('20261210-1200-ab12')]);
+  mkdirSync(join(root, '.locks', '20261210-1200-ab12'), { recursive: true });
+  const t = Date.now();
+  expect(answerDecision(root, '20261210-1200-ab12', { text: 'x', via: 'app', rule: false, undo: false }, NOW)).toEqual({ ok: false, reason: 'gone' });
+  expect(Date.now() - t).toBeGreaterThan(2500); // waited for the holder
+  expect(existsSync(join(root, 'open', '20261210-1200-ab12.json'))).toBe(true);
+});

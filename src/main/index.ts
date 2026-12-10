@@ -8,7 +8,8 @@ import { startPhoneServer } from './phone/server';
 import { phoneStatus } from './phone/status';
 import { pushAll } from './phone/push';
 import type { AlertLevel, DecisionAnswer, TodoOp } from '../shared/types';
-import { answerDecision, namesMap, readDecisions } from './decisions';
+import { answerDecision, namesMap, readAnswered, readDecisions } from './decisions';
+import { Nudger } from './nudge';
 import { mkdirSync, watch as fsWatch } from 'node:fs';
 import { applyTodo } from '../shared/todos';
 import { AwayEngine } from './awayEngine';
@@ -273,7 +274,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('todo:notes:set', (e, t: string) => setNotes(String(t), e.sender));
   // Decisions inbox (owner 10 Dec): the pile under ~/.claude/decisions is watched (plus a 30 s fallback), shown on the
   // board and the phone, and answered from either. Session names go to dash-sessions.json for `decide` (live copy only).
-  const DECISIONS = process.env.DECIDE_DIR || join(HOME, '.claude/decisions');
+  const DECISIONS = process.env.DECIDE_DIR || plan.decisionsDir(HOME);
   const NAMES_FILE = process.env.DECIDE_NAMES || join(HOME, '.claude/dash-sessions.json');
   let lastNames = '';
   const refreshDecisions = () => {
@@ -291,12 +292,24 @@ app.whenReady().then(async () => {
   };
   let decisionsTimer: NodeJS.Timeout | null = null;
   const refreshSoon = () => { if (decisionsTimer) return; decisionsTimer = setTimeout(() => { decisionsTimer = null; refreshDecisions(); }, 500); };
-  try { mkdirSync(join(DECISIONS, 'open'), { recursive: true }); fsWatch(join(DECISIONS, 'open'), refreshSoon).on('error', () => {}); } catch { /* the interval still runs */ }
+  for (const sub of ['open', 'answered']) {
+    try { mkdirSync(join(DECISIONS, sub), { recursive: true }); fsWatch(join(DECISIONS, sub), refreshSoon).on('error', () => {}); } catch { /* the interval still runs */ }
+  }
   setInterval(refreshDecisions, 30_000);
   refreshDecisions();
+  // An answer for a session that sits idle gets one line typed in so it wakes and its hook hands the answer over (owner 10 Dec).
+  const nudger = new Nudger((id, text) => actions.handle({ type: 'continue', id, text }));
+  const afterAnswer = (id: string, r: { ok: boolean }) => {
+    refreshDecisions();
+    if (!r.ok) return;
+    try {
+      const ids = (readAnswered(DECISIONS).find(d => d.id === id)?.askers ?? []).map(a => a.sessionId).filter((x): x is string => !!x);
+      nudger.nudge(ids, registry.snapshot().sessions);
+    } catch { /* a nudge is a courtesy */ }
+  };
   ipcMain.handle('decisions:answer', (_e, id: string, a: DecisionAnswer) => {
     const r = answerDecision(DECISIONS, String(id), { text: String(a?.text ?? ''), rule: !!a?.rule, undo: !!a?.undo, via: 'app' }, Date.now());
-    refreshDecisions();
+    afterAnswer(String(id), r);
     return r;
   });
   // Quick capture asked for a new session: the board comes to the front with New session filled in.
@@ -321,7 +334,7 @@ app.whenReady().then(async () => {
   const vapid = store.get().phone!.vapid!;
   void startPhoneServer({ port: plan.phonePort, phones, publicKey: vapid.publicKey,
     status: () => phoneStatus(registry.snapshot(), Date.now()),
-    decisions: { answer: op => { const r = answerDecision(DECISIONS, op.id, { ...op, via: 'phone' }, Date.now()); refreshDecisions(); return r; } },
+    decisions: { answer: op => { const r = answerDecision(DECISIONS, op.id, { ...op, via: 'phone' }, Date.now()); afterAnswer(op.id, r); return r; } },
     todo: { get: () => ({ todos: (store.get().todos ?? []).filter(t => t.list !== 'done'), notes: store.get().todoNotes ?? '' }), op: o => { todoOp(o); }, notes: t => setNotes(t) },
     onHost: h => { if (h && store.get().phone?.host !== h) store.update(d => { d.phone!.host = h; }); } })
     .catch(e => console.warn(`phone listener not started: ${e?.code ?? e}`));

@@ -93,9 +93,11 @@ export interface Decision {
   answer?: { text: string; at: number; via: 'app' | 'phone' | 'session' | 'question-box'; rule: boolean; ruleAdded: boolean; undo: boolean; /** session ids */ delivered: string[] };
 }
 export interface DecisionCounts { open: number; wentAhead: number; skipped: number; /** Open over 24 h. */ stale: number; oldestAt: number | null }
-export type DecisionView = Pick<Decision, 'id' | 'topic' | 'question' | 'recommend' | 'options' | 'action' | 'lasting' | 'why' | 'cost' | 'undo'> & { askedBy: string[]; askedAt: number; /** The asking repo's folder name (no path). */ repo?: string };
+export type DecisionView = Pick<Decision, 'id' | 'topic' | 'question' | 'recommend' | 'options' | 'action' | 'lasting' | 'why' | 'cost' | 'undo'> & { askedBy: string[]; /** Each asker's session now: working, idle at its prompt, or closed (10 Dec). */ askers?: { name: string; state: AskerState }[]; askedAt: number; /** The asking repo's folder name (no path). */ repo?: string };
+export type AskerState = 'working' | 'idle' | 'closed';
 export interface DecisionsSnapshot { counts: DecisionCounts; items: DecisionView[]; answeredToday: { count: number; rules: number } }
 export interface DecisionAnswer { text: string; rule: boolean; undo: boolean }
+/** Where an answer lands: written, or lost to someone who answered first (or a bad one). */
 export interface BoardSnapshot { sessions: Session[]; /** open questions for the owner (10 Dec) */ decisions?: DecisionsSnapshot; limits: { fiveHour: number | null; sevenDay: number | null }; at: number; lock?: LockState; /** shared queues that are busy or paused (10 Dec) */ queues?: QueueView[]; /** weekly usage forecast, when known (8 Dec) */ forecast?: Forecast }
 
 export type SessionKind = 'Planning' | 'Build from a plan' | 'Fix tests' | 'Overseer + workers' | 'Plain' | 'Review' | 'Investigate' | 'Pick up a handoff' | 'Decisions';

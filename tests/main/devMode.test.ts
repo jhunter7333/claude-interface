@@ -26,3 +26,7 @@ test('owner 10 Dec: the dev copy never writes the session names file', () => {
   expect(devPlan({}).writeSessionNames).toBe(true);
   expect(devPlan({ DASH_DEV: '1' }).writeSessionNames).toBe(false);
 });
+test('owner 10 Dec: the dev copy has its own decisions folder', () => {
+  expect(devPlan({}).decisionsDir('/h')).toBe('/h/.claude/decisions');
+  expect(devPlan({ DASH_DEV: '1' }).decisionsDir('/h')).toBe('/h/.claude/decisions-dev');
+});
