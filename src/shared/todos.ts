@@ -45,6 +45,10 @@ export function applyTodo(list: Todo[], o: TodoOp, now: number, newId: () => str
     }
     case 'remove': return l.filter(t => t.id !== o.id);
     case 'sent': return l.map(t => (t.id === o.id ? { ...t, sentAt: now, sentTo: o.name } : t));
+    case 'restore': {
+      if (find(o.todo.id) || (o.todo.list === 'today' && !room(l))) return find(o.todo.id) ? l : place(l, { ...o.todo, list: 'inbox' }, 0);
+      return place(l, o.todo, o.index);
+    }
   }
 }
 

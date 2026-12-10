@@ -39,6 +39,12 @@ aside.todo .add:focus-within { border-color:#555; }
 aside.todo .plus { color:var(--o); font:600 13px "SF Mono",Menlo,monospace; padding-top:1px; }
 aside.todo .ed { flex:1; width:100%; resize:none; overflow:hidden; background:transparent; border:0; outline:none; color:#eee; font:12.5px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif; padding:0; }
 aside.todo .ti .ed { background:#0a0a0a; border:1px solid #444; padding:4px 6px; }
+aside.todo .notes { position:relative; background:#0a0a0a; border:1px solid #2c2c2c; padding:8px 10px; }
+aside.todo .notes:focus-within { border-color:#555; }
+aside.todo .notes .ed { min-height:90px; overflow:hidden; }
+aside.todo .notes .st { position:absolute; right:8px; bottom:6px; }
+aside.todo .undo { display:flex; align-items:center; gap:10px; justify-content:space-between; margin:10px 14px 14px; padding:8px 10px; background:#1a1a1a; border:1px solid #3a3a3a; font-size:12px; }
+aside.todo .undo .key { color:var(--o); border-color:#5a2b16; }
 aside.todo .empty { color:#555; font-size:12px; padding:4px 2px; }
 
 /* Quick capture window */

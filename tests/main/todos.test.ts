@@ -65,3 +65,16 @@ test('capture tags pick the list or send to Claude, and are removed from the tex
   expect(parseCapture('Draft 3 onboarding emails #claude')).toEqual({ text: 'Draft 3 onboarding emails', list: 'inbox', send: true });
   expect(parseCapture('Ticket #123 stays')).toEqual({ text: 'Ticket #123 stays', list: 'inbox', send: false });
 });
+
+test('undo puts a deleted item back in its place; a full today sends it to the inbox', () => {
+  let l = add(add(add([], 'a', 'today'), 'b', 'today'), 'c', 'today');
+  const b = l.find(t => t.text === 'b')!;
+  const idx = l.filter(t => t.list === 'today').indexOf(b);
+  l = applyTodo(l, { op: 'remove', id: b.id }, T0, id);
+  l = applyTodo(l, { op: 'restore', todo: b, index: idx }, T0, id);
+  expect(todoView(l, T0).today.map(t => t.text)).toEqual(['a', 'b', 'c']);
+  expect(applyTodo(l, { op: 'restore', todo: b, index: 0 }, T0, id)).toEqual(l); // already there
+  l = applyTodo(l, { op: 'remove', id: b.id }, T0, id);
+  l = add(l, 'd', 'today');
+  expect(applyTodo(l, { op: 'restore', todo: b, index: idx }, T0, id).find(t => t.id === b.id)!.list).toBe('inbox');
+});

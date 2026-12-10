@@ -262,6 +262,11 @@ app.whenReady().then(async () => {
     for (const w of BrowserWindow.getAllWindows()) w.webContents.send('todo:changed', next);
     return next;
   });
+  ipcMain.handle('todo:notes', () => store.get().todoNotes ?? '');
+  ipcMain.handle('todo:notes:set', (e, t: string) => {
+    store.update(d => { d.todoNotes = String(t).slice(0, 100_000); });
+    for (const w of BrowserWindow.getAllWindows()) if (w.webContents !== e.sender) w.webContents.send('todo:notes', store.get().todoNotes);
+  });
   // Quick capture asked for a new session: the board comes to the front with New session filled in.
   ipcMain.on('todo:send', (_e, text: string, id?: string) => {
     capture?.hide();

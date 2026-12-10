@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Todo, TodoList, TodoOp } from '../../shared/types';
 import { todoView, TODAY_MAX } from '../../shared/todos';
+import { dash } from '../store';
 
-const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 /** "- " lines are dot points; the first plain line is the title. */
 function Text({ text }: { text: string }) {
@@ -40,12 +40,34 @@ function Editor({ value, placeholder, onSave, onCancel, keepOpen }: { value: str
 
 export interface TodoDrawerProps { todos: Todo[]; now: number; onOp: (o: TodoOp) => void; onSend: (t: Todo) => void; onClose: () => void }
 
-/** To do, layout C (owner 10 Dec): today's 3 at the top, an inbox, and what got done today. Drag items between them. */
+/** Free notes under the list (owner 10 Dec): anything that isn't a to-do. Saves as you type; the phone and Mac stay in step. */
+function Notes() {
+  const api = dash()?.todo;
+  const [v, setV] = useState<string | null>(null);
+  const el = useRef<HTMLTextAreaElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [saved, setSaved] = useState(true);
+  useEffect(() => { if (!api) { setV(''); return; } void api.notes().then(setV); return api.onNotes(t => { if (!timer.current) setV(t); }); }, []);
+  useEffect(() => { const t = el.current; if (t) { t.style.height = '0'; t.style.height = `${Math.max(90, t.scrollHeight)}px`; } }, [v]);
+  const change = (t: string) => {
+    setV(t); setSaved(false);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => { timer.current = null; void api?.setNotes(t).then(() => setSaved(true)); }, 400);
+  };
+  if (v === null) return null;
+  return <div class="notes"><textarea ref={el} class="ed" placeholder="Anything: thoughts, links, names, numbers…" value={v} onInput={e => change((e.target as HTMLTextAreaElement).value)}
+    onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); (e.target as HTMLTextAreaElement).blur(); } }} /><span class="lbl st">{saved ? 'saved' : 'saving…'}</span></div>;
+}
+
+/** To do, layout C (owner 10 Dec): today's 3 at the top, an inbox, then free notes. Ticking deletes, with Undo. Drag items between lists. */
 export function TodoDrawer({ todos, now, onOp, onSend, onClose }: TodoDrawerProps) {
   const v = todoView(todos, now);
   const [editing, setEditing] = useState<string | null>(null);
   const [over, setOver] = useState<TodoList | null>(null);
   const drag = useRef<string | null>(null);
+  const [undo, setUndo] = useState<{ todo: Todo; index: number } | null>(null);
+  useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), 6000); return () => clearTimeout(t); }, [undo]);
+  const tick = (t: Todo) => { setUndo({ todo: t, index: todos.filter(x => x.list === t.list).indexOf(t) }); onOp({ op: 'remove', id: t.id }); };
   const full = v.today.length >= TODAY_MAX;
 
   const drop = (list: TodoList, index?: number) => (e: DragEvent) => {
@@ -54,9 +76,7 @@ export function TodoDrawer({ todos, now, onOp, onSend, onClose }: TodoDrawerProp
     if (!id) return;
     const t = todos.find(x => x.id === id);
     if (!t) return;
-    if (list === 'done') onOp({ op: 'tick', id, done: true });
-    else if (t.list === 'done') { onOp({ op: 'tick', id, done: false }); if (list === 'today') onOp({ op: 'move', id, list, index }); }
-    else onOp({ op: 'move', id, list, index });
+    onOp({ op: 'move', id, list, index });
   };
   const zone = (list: TodoList) => ({
     onDragOver: (e: DragEvent) => { if (drag.current && !(list === 'today' && full && todos.find(x => x.id === drag.current)?.list !== 'today')) { e.preventDefault(); setOver(list); } },
@@ -69,20 +89,18 @@ export function TodoDrawer({ todos, now, onOp, onSend, onClose }: TodoDrawerProp
       onDragStart={e => { drag.current = t.id; e.dataTransfer?.setData('text/plain', t.id); }} onDragEnd={() => { drag.current = null; setOver(null); }}
       onDragOver={e => { if (drag.current && drag.current !== t.id) e.preventDefault(); }} onDrop={e => { e.stopPropagation(); drop(list, i)(e); }}>
       {list === 'today' ? <span class="num">{i + 1}</span> : null}
-      <button class={`tick${list === 'done' ? ' on' : ''}`} title={list === 'done' ? 'Not done' : 'Done'} onClick={() => onOp({ op: 'tick', id: t.id, done: list !== 'done' })} />
-      <div class="body" onClick={() => list !== 'done' && setEditing(t.id)}>
+      <button class="tick" title="Done: removes it (Undo for a few seconds)" onClick={() => tick(t)} />
+      <div class="body" onClick={() => setEditing(t.id)}>
         {editing === t.id
           ? <Editor value={t.text} onSave={text => { onOp({ op: 'edit', id: t.id, text }); setEditing(null); }} onCancel={() => setEditing(null)} />
           : <Text text={t.text} />}
         {t.sentTo && <span class="sent">→ sent to {t.sentTo}</span>}
       </div>
-      {list === 'done'
-        ? <span class="when">{clock(t.doneAt ?? t.at)}</span>
-        : <span class="acts">
+      {<span class="acts">
             <button class="send" title="Start a new Claude session with this" onClick={() => onSend(t)}>→ Claude</button>
             {list === 'inbox' && !full && <button title="Move to today's 3" onClick={() => onOp({ op: 'move', id: t.id, list: 'today' })}>↑</button>}
             {list === 'today' && <button title="Back to the inbox" onClick={() => onOp({ op: 'move', id: t.id, list: 'inbox' })}>↓</button>}
-            <button title="Delete" onClick={() => onOp({ op: 'remove', id: t.id })}>✕</button>
+            <button title="Delete" onClick={() => tick(t)}>✕</button>
           </span>}
     </div>
   );
@@ -104,12 +122,12 @@ export function TodoDrawer({ todos, now, onOp, onSend, onClose }: TodoDrawerProp
             {v.inbox.map((t, i) => item(t, i, 'inbox'))}
             {v.inbox.length === 0 && <p class="empty">Nothing here. Ideas and next steps go here.</p>}
           </section>
-          <section class={`done${over === 'done' ? ' over' : ''}`} {...zone('done')}>
-            <span class="lbl g">Done today · {v.done.length}</span>
-            {v.done.map((t, i) => item(t, i, 'done'))}
-            {v.done.length === 0 && <p class="empty">Tick things off and they land here.</p>}
+          <section class="notesec">
+            <span class="lbl">Notes</span>
+            <Notes />
           </section>
         </div>
+        {undo && <div class="undo" role="status"><span>Removed “{undo.todo.text.split('\n')[0].slice(0, 40)}”</span><button class="key" onClick={() => { onOp({ op: 'restore', todo: undo.todo, index: undo.index }); setUndo(null); }}>Undo</button></div>}
       </aside>
     </>
   );
