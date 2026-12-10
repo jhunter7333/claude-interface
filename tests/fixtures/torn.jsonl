@@ -1,0 +1,4 @@
+{"type": "ai-title", "sessionId": "sess-1", "aiTitle": "Fix photo tests"}
+{"isSidechain": false, "sessionId": "sess-1", "cwd": "/tmp/proj", "gitBranch": "feat/x", "entrypoint": "cli", "type": "user", "timestamp": "2026-12-06T05:00:00.000Z", "message": {"role": "user", "content": "please fix the photo tests"}}
+{"isSidechain": false, "sessionId": "sess-1", "cwd": "/tmp/proj", "gitBranch": "feat/x", "entrypoint": "cli", "type": "assistant", "timestamp": "2026-12-06T05:00:05.000Z", "message": {"role": "assistant", "content": [{"type": "text", "text": "Looking now."}, {"type": "tool_use", "id": "tu1", "name": "Bash", "input": {"command": "composer test --filter Photo"}}], "usage": {"input_tokens": 10, "cache_creation_input_tokens": 1000, "cache_read_input_tokens": 49000, "output_tokens": 5}}}
+{"isSidechain": false, "sessionId": "ses

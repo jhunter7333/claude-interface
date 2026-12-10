@@ -1,0 +1,85 @@
+/* Away screen (owner 8 Dec; spec docs/superpowers/specs/2026-12-08-away-mode-design.md). Dark and flat; state colours
+   as the card badges; orange only for "needs you"; Darrow purple. */
+.app.awayon .bez canvas { opacity:0; } /* one Darrow: the big one flies out of this spot and back into it */
+.away { position:fixed; inset:0; z-index:40; background:#0b0b0b; animation:awayIn .45s cubic-bezier(.45,0,.25,1) both; }
+.away.closing { animation:awayOut .4s .16s cubic-bezier(.45,0,.25,1) both; } /* content goes first, then the dark */
+.away.closing .orbbox { opacity:1; }
+@keyframes awayIn { from { background:rgba(11,11,11,0); } }
+@keyframes awayOut { to { background:rgba(11,11,11,0); } }
+.away .stage { position:absolute; inset:0; }
+.away .orbit { position:absolute; inset:0; }
+.away .orbbox { position:absolute; left:50%; top:calc((100% - 200px) / 2); --s:clamp(280px, calc((100vh - 200px) * .54), 470px);
+  width:var(--s); height:var(--s); margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2); pointer-events:none; z-index:3; /* sessions fly out from behind him */ transition:opacity .6s ease; }
+.away .orbbox canvas { width:100%; height:100%; -webkit-mask-image:radial-gradient(circle closest-side, #000 62%, transparent 100%); mask-image:radial-gradient(circle closest-side, #000 62%, transparent 100%); }
+.away.away .orbbox { opacity:.6; } .away.away .anode { --dim:.6; }
+
+/* Sessions in orbit */
+.away .anode { position:absolute; left:0; top:0; z-index:2; padding:0; border:0; background:none; color:inherit; cursor:pointer; --c:#8a8a8a; --dim:1;
+  opacity:calc(var(--vis, 0) * var(--dim)); }
+.away.closing .anode, .away.closing .bolts { animation:fadeAway .16s ease both; }
+@keyframes nodeIn { from { opacity:0; } } @keyframes fadeAway { to { opacity:0; } }
+.away .anode .in { display:flex; flex-direction:column; align-items:center; gap:3px; transform:translate(-50%, -50%); padding:6px 10px; white-space:nowrap; }
+.away .anode .morb { display:block; width:54px; height:54px; margin-bottom:3px; }
+.away .anode b { font:500 17px -apple-system,system-ui,sans-serif; color:#ececec; max-width:220px; overflow:hidden; text-overflow:ellipsis; }
+.away .anode > .in > small { font:11.5px "SF Mono",Menlo,monospace; letter-spacing:.06em; color:var(--c); transition:color .4s ease; }
+.away .anode .info { max-width:220px; overflow:hidden; text-overflow:ellipsis; margin-top:2px; font:12.5px/1.3 -apple-system,system-ui,sans-serif; color:#8f8f8f; }
+.away .anode .bar { display:flex; align-items:center; gap:7px; margin-top:3px; }
+.away .anode .bar > i { display:block; width:92px; height:3px; background:#232323; } .away .anode .bar > i > i { display:block; height:100%; background:var(--c); opacity:.85; }
+.away .anode .bar small { font:10.5px "SF Mono",Menlo,monospace; color:#7a7a7a; }
+.away .anode:hover b { color:#fff; } .away .anode:focus-visible { outline:1px solid #555; outline-offset:2px; }
+.away .anode.work, .away .bolt.work { --c:#b49cf0; } .away .anode.wait, .away .bolt.wait { --c:#6aa8f0; }
+.away .anode.ask, .away .bolt.ask { --c:#ff6a2b; } .away .anode.fin, .away .bolt.fin, .away .anode.ready, .away .bolt.ready { --c:#7fbf8a; }
+.away .anode.testing, .away .bolt.testing { --c:#e8c34a; } .away .anode.stall, .away .bolt.stall { --c:#e0564a; }
+.away .anode.idle, .away .bolt.idle { --c:#7a7a7a; }
+
+/* Bolts: draw in 140 ms, hold, gone by 650 ms; a ring goes out at the node (two for "needs you"). */
+.away .bolts { position:absolute; inset:0; z-index:1; pointer-events:none; overflow:visible; }
+.away .bolt path { fill:none; stroke:var(--c); stroke-width:1.25; stroke-linejoin:miter; stroke-dasharray:1; stroke-dashoffset:1; animation:boltDraw .65s linear forwards; }
+.away .bolt.strong path { stroke-width:2; }
+@keyframes boltDraw { 0% { stroke-dashoffset:1; opacity:1; } 21% { stroke-dashoffset:0; opacity:1; } 55% { opacity:1; } 100% { stroke-dashoffset:0; opacity:0; } }
+.away .bolt circle { fill:none; stroke:var(--c); stroke-width:1.25; transform-box:fill-box; transform-origin:center; opacity:0; animation:ring .6s .12s cubic-bezier(.2,.6,.3,1) forwards; }
+.away .bolt circle.r2 { animation-delay:.26s; }
+@keyframes ring { 0% { transform:scale(.4); opacity:.9; } 100% { transform:scale(2.6); opacity:0; } }
+
+/* Under Darrow */
+.away .below { position:absolute; left:0; right:0; bottom:0; height:200px; z-index:3; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:12px; padding:8px 40px 0; text-align:center;
+  animation:nodeIn .45s .42s cubic-bezier(.45,0,.25,1) both; }
+.away .below .line { margin:0; max-width:640px; color:#f2ecfb; font:19px/1.45 -apple-system,system-ui,sans-serif; }
+.away .below .small { margin:-4px 0 0; color:#7a7a7a; font:11px "SF Mono",Menlo,monospace; letter-spacing:.03em; }
+.away .below .go { display:flex; gap:12px; margin-top:6px; }
+.away .key.big { padding:9px 22px; font-size:13px; border-color:#3a2e66; color:#e6dcf7; }
+.away .key.big:hover { border-color:#8b6cf0; color:#fff; }
+
+/* Floating boxes in the bottom corners, beside Darrow's line (owner 8 Dec: no column). The ring needs the top corners;
+   this space is empty at every window size. The line under Darrow stays 640 px wide so they never touch it. Flat: one step lighter than the dark, a hairline edge. */
+.away .acards { position:absolute; inset:0; z-index:3; pointer-events:none; }
+.away .acard { position:absolute; bottom:24px; width:clamp(220px, calc((100vw - 700px) / 2), 288px); max-height:clamp(260px, calc(100vh - 470px), 340px); overflow-y:auto; pointer-events:auto; box-sizing:border-box;
+  padding:16px 18px 18px; background:#111; border:1px solid #222; border-radius:10px; animation:panelIn .5s .38s cubic-bezier(.45,0,.25,1) both; }
+.away .acard.l { left:24px; } .away .acard.r { right:24px; animation-delay:.44s; }
+@keyframes panelIn { from { opacity:0; transform:translateY(8px); } }
+.away.closing .acard, .away.closing .below, .away.closing > .back { animation:fadeAway .16s ease both; }
+.away > .back { position:absolute; top:18px; right:24px; z-index:4; }
+.away .acard h3 { margin:22px 0 10px; font:10.5px "SF Mono",Menlo,monospace; letter-spacing:.09em; text-transform:uppercase; color:#7a7a7a; }
+.away .acard h3:first-child { margin-top:0; }
+.away .acard ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px; }
+.away .acard li { display:flex; flex-direction:column; gap:2px; font:12.5px/1.4 -apple-system,system-ui,sans-serif; color:#a2a2a2; }
+.away .acard li b { font-weight:500; color:#e6e6e6; }
+.away .acard .aneeds li { border-left:2px solid var(--o); padding-left:10px; cursor:pointer; } .away .acard .aneeds li b { color:var(--o); }
+.away .acard .aneeds li.ok { border-left-color:#3a3a3a; } .away .acard .aneeds li.ok b { color:#e6e6e6; } .away .acard .aneeds li.ok span { opacity:.7; }
+.away .acard .rules li { padding-left:12px; position:relative; } .away .acard .rules li::before { content:''; position:absolute; left:0; top:.6em; width:4px; height:4px; background:#8b6cf0; }
+.away .acard .note, .away .acard .empty { margin:10px 0 0; font:12px/1.45 -apple-system,system-ui,sans-serif; color:#6a6a6a; }
+.away .acard .sent li { display:grid; grid-template-columns:62px 1fr; column-gap:8px; } .away .acard .sent time { grid-row:span 2; font:11px "SF Mono",Menlo,monospace; color:#6a6a6a; padding-top:1px; }
+.away .acard .sent q { color:#c9bcf5; quotes:"“" "”"; }
+.away .acard .done li span::before { content:'· '; color:#555; }
+.away .acard .left li { display:grid; grid-template-columns:1fr 90px 44px; align-items:center; gap:8px; }
+.away .acard .left li > i { height:4px; background:#1f1f1f; display:block; } .away .acard .left li > i > i { display:block; height:100%; background:#6fb3a8; }
+.away .acard .left small { font:11px "SF Mono",Menlo,monospace; color:#7a7a7a; text-align:right; }
+.away .acard .usage-line { margin:0; font:12px "SF Mono",Menlo,monospace; color:#a2a2a2; }
+@media (prefers-reduced-motion: reduce) { .away, .away .anode, .away .acard, .away .below, .away.closing .anode, .away.closing .acard, .away.closing .below { animation:none; } }
+/* More than 12 sessions (spec): smaller labels so the ring stays readable. */
+.away .orbit.many .anode b { font-size:12.5px; max-width:150px; } .away .orbit.many .anode > .in > small { font-size:10px; } .away .orbit.many .anode .info, .away .orbit.many .anode .bar { display:none; }
+.away .orbit.many .anode .morb { width:26px; height:26px; } .away .orbit.many .anode .morb canvas { width:26px !important; height:26px !important; }
+/* An ended session fades and shrinks where it is, then goes (owner 10 Dec: it vanished). */
+.anode.gone { pointer-events:none; } /* the fade itself is set on the element in Orbit.tsx: the class rule did not take */
+@keyframes nodeGone { to { opacity:0; scale:.6; } }
+.away .acard .aneeds li .then { font-size:11.5px; color:#7a7a7a; } .away .acard .aneeds li:not(.ok) .then { color:#c98a6a; }

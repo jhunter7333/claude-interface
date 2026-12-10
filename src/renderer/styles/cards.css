@@ -1,0 +1,374 @@
+/* Cards: Panels design (owner 7 Dec, rounds 14-16). One order, one panel, one row style; only the accent changes. */
+:root { --o:#ff6a2b; --amber:#d9a441; --teal:#6fb3a8; --green:#7fbf8a; --acc:#c8c8c8; }
+.k7.worker { --acc:var(--teal); } .k7.lead { --acc:var(--amber); } .k7.fin { --acc:#5f9a6a; }
+svg.ic { flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; vertical-align:-2px; }
+
+/* Buttons: no orange system ring (owner 7 Dec: "highlighted buttons look terrible") */
+button:focus { outline:none; } button:focus-visible { outline:none; border-color:#6a6a6a !important; color:#fff; background:#1a1a1a; }
+.k7:focus { outline:none; } .k7:focus-visible { border-color:#555; }
+.key svg.ic { margin-right:-1px; }
+
+/* Grid: columns set from the board so the open card's cells line up exactly; others fill gaps in order */
+.g7 { grid-template-columns:repeat(var(--cols, 2), minmax(0,1fr)); grid-auto-rows:auto; grid-auto-flow:row dense; align-items:stretch; gap:18px; }
+/* Each closed card spans nine rows of the board's grid and shares them (subgrid): a slot is as tall as the tallest
+   matching slot in that row of cards, so slots line up across the row and nothing is cut off (owner 7 Dec). */
+.k7.tile:not(.xp) { grid-row:span 9; display:grid; grid-template-rows:subgrid; row-gap:0; }
+.k7.tile:not(.xp) > .xin { grid-row:1 / -1; display:grid; grid-template-rows:subgrid; row-gap:10px; height:auto; }
+.team7 .g7 { grid-template-columns:repeat(var(--tcols, 2), minmax(0,1fr)); }
+
+/* Tile: fixed slots, same heights on every card */
+.k7.tile { grid-template-columns:minmax(0,1fr); height:auto; padding:16px 18px 14px; overflow:hidden; position:relative; background:#0e0e0e; border:1px solid #262626; cursor:pointer; min-width:0; }
+.k7.tile:hover { border-color:#3a3a3a; }
+.k7.tile.ask { border-top:2px solid var(--o); } .k7.tile.stall { border-top:2px solid #e8c34a; } .k7.tile.fin, .k7.tile.ready { border-top:2px solid #2f6b33; }
+.k7.tile .xin { height:100%; display:flex; flex-direction:column; gap:10px; min-height:0; }
+.k7 .hd { display:flex; gap:12px; align-items:flex-start; min-width:0; flex:none; overflow:hidden; }
+.k7 .who { flex:1; min-width:0; }
+.k7 .nm { font-size:15.5px; font-weight:500; color:var(--hi); line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.k7 .rl { font-size:11.5px; color:#6f6f6f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+.k7 .badge { font-size:10.5px; padding:3px 8px; letter-spacing:.09em; } .badge.fin { color:var(--green); border-color:#2a4a30; } .badge.ask { color:var(--o); border-color:#5a2a14; }
+.k7 .about { font-size:12.5px; color:#a2a2a2; line-height:1.4; border-left:2px solid #333; padding-left:10px; flex:none; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.k7.worker .about { border-left-color:#2b4a45; } .k7.lead .about { border-left-color:#5a4520; }
+.k7 .about .lbl { margin-right:8px; }
+/* Since you looked (owner 8 Dec, option A): one purple line under the title; gone once the card is opened. */
+/* 9 Dec: it wraps like About (it was cut off at one line), up to three lines. */
+.k7 .looked { flex:none; font-size:12.5px; line-height:1.45; color:#c9bcf5; border-left:2px solid #8b6cf0; padding-left:10px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+.k7 .looked .lbl { margin-right:8px; color:#8b6cf0; }
+.k7 .now { font-size:14px; line-height:1.42; color:#efefef; flex:none; display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical; overflow:hidden; font-family:inherit; white-space:normal; }
+.k7.idle .now { color:#b5b5b5; }
+.k7 .chips { display:flex; gap:7px; flex:none; flex-wrap:wrap; max-width:none; align-content:flex-start; }
+.k7 .chips:empty { display:block; }
+.chp { display:inline-flex; gap:6px; align-items:center; height:22px; font:11px "SF Mono",Menlo,monospace; color:var(--amber); border:1px solid #4a3a1a; padding:0 8px; background:#15120a; white-space:nowrap; }
+.chp.b { color:#9fb1c2; border-color:#2c3540; background:#0d1115; } .chp.o { color:#f0b49a; border-color:#5a2a14; background:#140d09; } .chp.g { color:#a8d8b0; border-color:#2a4a30; background:#0c140e; }
+
+/* Panel: one look for every section */
+.pn { background:#151515; border:1px solid #1d1d1d; padding:9px 12px; min-width:0; overflow:hidden; }
+.ph { display:flex; align-items:center; gap:7px; font-size:12px; font-weight:500; color:#8a8a8a; margin-bottom:7px; white-space:nowrap; }
+.ph > span { overflow:hidden; text-overflow:ellipsis; } .ph em { margin-left:auto; font-style:normal; font-weight:400; color:#6c6c6c; font-size:11.5px; overflow:hidden; text-overflow:ellipsis; }
+.ph.t { color:var(--acc); } .k7.solo .ph.t { color:#c8c8c8; }
+.pn .empty { font-size:12.5px; color:#555; }
+.yb { background:#140d09; border-color:#3a2216; } .yb .ph { color:#e08a5f; }
+.yb ol { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:3px; } .yb li { font-size:12.5px; color:#f0dfd6; line-height:1.38; } .yb li::marker { color:#c4774f; font:11px "SF Mono",Menlo,monospace; }
+.yb .yrow { display:flex; gap:8px; align-items:center; margin-top:6px; font-size:12px; color:#d9b8a8; } .yb .yrow .inp { padding:4px 8px; }
+.yb.none { background:#131313; border-color:#1d1d1d; } .yb.none .ph { color:#6a6a6a; margin:0; }
+.yb .qa { margin-top:0; }
+
+/* Progress */
+.big { display:flex; align-items:baseline; gap:10px; min-width:0; } .big b { font-size:24px; font-weight:300; color:#f2f2f2; line-height:1; flex:none; } .big b small { font-size:13px; color:#6c6c6c; }
+.big span { font-size:12.5px; color:#bdbdbd; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.segs { display:flex; gap:2px; height:5px; margin:9px 0 2px; } .segs s { flex:1; background:#262626; text-decoration:none; min-width:1px; }
+.segs s.d { background:var(--acc); } .segs s.c { background:#f0f0f0; animation:pulse 1.6s infinite; } .segs s.y { background:var(--o); }
+.segs.est s.d { background:repeating-linear-gradient(90deg, #bdbdbd 0 3px, transparent 3px 5px); }
+.segs.cont { background:#262626; position:relative; } .segs.cont i { position:absolute; inset:0 auto 0 0; background:var(--acc); }
+@keyframes pulse { 50% { opacity:.35; } }
+.rows { display:flex; flex-direction:column; gap:3px; font-size:12.5px; margin-top:8px; }
+.rows .r { display:grid; grid-template-columns:14px 34px minmax(0,1fr) auto; gap:6px; align-items:center; color:#8a8a8a; min-height:19px; }
+.rows .r span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .rows .r b { font:11px "SF Mono",Menlo,monospace; color:#666; font-weight:400; } .rows .r em { font-style:normal; font:10.5px "SF Mono",Menlo,monospace; color:#777; }
+.rows .r i { width:10px; height:10px; border:1px solid #444; display:block; }
+.rows .r.d i { background:#405e46; border-color:#405e46; } .rows .r.c { color:#f0f0f0; } .rows .r.c i { background:var(--acc); border-color:var(--acc); animation:pulse 1.6s infinite; }
+.rows .r.y { color:#f2c7b3; } .rows .r.y i { border-color:var(--o); background:#5a2a14; }
+.rows .r.fold { color:#6a6a6a; } .rows .r.fold i { background:#2e4434; border-color:#2e4434; } .rows .r.more { color:#5e5e5e; } .rows .r.more i { border:0; }
+.team { display:flex; flex-direction:column; gap:5px; }
+.tm { display:grid; grid-template-columns:minmax(80px,140px) 84px minmax(0,1fr) auto; gap:10px; align-items:baseline; font-size:12.5px; min-height:18px; }
+/* Card names now (9 Dec), longer than Claude Code's: two lines, not cut at one. */
+.tm b { font-size:12.5px; font-weight:500; color:#ddd; line-height:1.38; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+.tm .bar { height:5px; background:#262626; position:relative; } .tm .bar i { position:absolute; inset:0 auto 0 0; background:var(--teal); } .tm .bar i.f { background:#5f9a6a; }
+.tm .tl { color:#bdbdbd; line-height:1.38; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .tm .bar { align-self:center; } .tm em { font-style:normal; font:11px "SF Mono",Menlo,monospace; color:#777; white-space:nowrap; }
+.tm.more { display:block; color:#5e5e5e; font-size:12px; }
+
+/* Found/Done beside Next: fade at the bottom instead of cutting a line */
+.two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+ul.sq { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:5px; }
+ul.sq li { position:relative; padding-left:14px; font-size:12.5px; color:#c4c4c4; line-height:1.4; } ul.sq li::before { content:''; position:absolute; left:0; top:6px; width:6px; height:6px; background:#3d3d3d; }
+ul.sq li code { font:11px "SF Mono",Menlo,monospace; color:#8a8a8a; margin-left:5px; } ul.sq li.more { color:#5e5e5e; } ul.sq li.more::before { display:none; }
+.pn .nx { font-size:12.5px; color:#c4c4c4; line-height:1.42; } .pn .act { font:11px "SF Mono",Menlo,monospace; color:#7a7a7a; margin-top:6px; }
+
+/* details line and footer */
+.k7 .dl { flex:none; display:flex; gap:12px; font:10.5px "SF Mono",Menlo,monospace; color:#5e5e5e; white-space:nowrap; overflow:hidden; align-self:end; }
+.k7 .dl span { overflow:hidden; text-overflow:ellipsis; } .k7 .dl span:first-child { flex:none; }
+.k7 .mt { flex:none; align-self:end; display:flex; gap:12px; align-items:center; flex-wrap:nowrap; overflow:hidden; border-top:1px solid #1c1c1c; padding-top:9px; font:10.5px "SF Mono",Menlo,monospace; color:#676767; }
+.k7 .mt > span { white-space:nowrap; } .k7 .mt .pl { color:#8fb391; } .k7 .mt .cw { color:#d49a4a; } .k7 .mt .cb { color:#e36a6a; }
+.k7 .mt .ctx { display:inline-flex; gap:5px; align-items:center; } .k7 .mt .ctx .tr { width:46px; height:3px; background:#1c1c1c; position:relative; display:inline-block; } .k7 .mt .ctx .tr i { position:absolute; inset:0 auto 0 0; background:#777; }
+.k7 .mt .ctx.cw .tr i { background:#d49a4a; } .k7 .mt .ctx.cb .tr i { background:#e36a6a; }
+.k7 .mt .keys { margin-left:auto; display:flex; gap:6px; align-items:center; }
+.key.go { border-color:#2a4a30 !important; color:#a8d8b0 !important; }
+
+/* Open in place: whole grid cells, head across, column beside the conversation */
+.k7.tile.xp { display:block; cursor:default; border-color:#5a5a5a; box-shadow:0 0 0 1px #2a2a2a inset; }
+.k7.tile.xp .xin { display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:12px; }
+.k7.tile.xp .hd { height:auto; }
+.k7.tile.xp .fkeys { display:flex; gap:8px; margin-left:8px; } .k7.tile.xp .key.x { padding:4px 9px; }
+.xbody { display:grid; grid-template-columns:minmax(360px, 440px) minmax(0,1fr); gap:16px; min-height:0; }
+.xcol { position:relative; min-height:0; }
+.xcol .inner { height:100%; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:6px; }
+.xcol .inner::-webkit-scrollbar, .msgs::-webkit-scrollbar { width:6px; } .xcol .inner::-webkit-scrollbar-thumb, .msgs::-webkit-scrollbar-thumb { background:#2a2a2a; }
+.xcol .about, .xcol .now { height:auto; -webkit-line-clamp:unset; display:block; }
+.xcol .now { font-size:15px; line-height:1.45; }
+.xcol .chips { height:auto; }
+.k7.tile .xcol .pn, .k7.tile .xcol .two { flex:none; min-height:auto; }
+
+.morepill { position:absolute; left:0; right:10px; bottom:0; height:54px; background:linear-gradient(transparent, #0e0e0e 70%); display:flex; align-items:flex-end; justify-content:center; padding-bottom:3px; pointer-events:none; }
+.morepill span { font:11px "SF Mono",Menlo,monospace; color:#9a9a9a; border:1px solid #2e2e2e; background:#141414; padding:3px 10px; display:inline-flex; gap:6px; align-items:center; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hl { display:flex; flex-direction:column; gap:4px; font-size:12.5px; } .hl .h { display:grid; grid-template-columns:14px minmax(0,1fr) auto; gap:8px; align-items:center; color:#bdbdbd; }
+.hl .h > span:nth-child(2) { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hl .h em { font-style:normal; font:10.5px "SF Mono",Menlo,monospace; color:#6a6a6a; } .hl .h.more { color:#5e5e5e; }
+.hl .sp { width:11px; height:11px; border-radius:50%; border:1.5px dashed #ddd; animation:spin 3s linear infinite; } .hl .sp.ok { border:1.5px solid #405e46; background:#405e46; animation:none; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.kv { display:grid; grid-template-columns:84px minmax(0,1fr); gap:4px 10px; font:11.5px "SF Mono",Menlo,monospace; }
+.kv span:nth-child(odd) { color:#5e5e5e; } .kv span:nth-child(even) { color:#bdbdbd; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .kv .g { color:#8fbf9a !important; } .kv .w { color:#e2b25a !important; }
+.xright { min-height:0; display:flex; flex-direction:column; } .xright .term { flex:1; min-height:0; }
+
+/* Conversation */
+.cv { flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; background:#0c0c0c; border:1px solid #1d1d1d; }
+.cvh { display:flex; align-items:center; gap:12px; padding:9px 14px; border-bottom:1px solid #1d1d1d; flex:none; }
+.seg { display:flex; border:1px solid #2a2a2a; } .seg button { background:none; border:0; padding:3px 10px; font:11px "SF Mono",Menlo,monospace; color:#777; } .seg button.on { background:#1c1c1c; color:#ddd; }
+.msgs { flex:1; min-height:0; overflow-y:auto; padding:14px 16px; display:flex; flex-direction:column; gap:12px; }
+.msg .who { font:10.5px "SF Mono",Menlo,monospace; letter-spacing:.08em; color:#5e5e5e; margin-bottom:4px; display:flex; gap:8px; align-items:center; } .msg .who time { color:#444; }
+.msg .body { max-width:860px; } .msg.claude .body { font-size:13.5px; line-height:1.55; color:#dcdcdc; } .msg.claude .body p { margin:0 0 8px; } .msg.claude .body b { color:#f4f4f4; font-weight:600; }
+.msg.claude .body code { font:12px "SF Mono",Menlo,monospace; background:#1a1a1a; border:1px solid #262626; padding:0 4px; color:#cfe3df; }
+.msg.claude .body ol, .msg.claude .body ul { margin:0 0 8px; padding-left:20px; } .msg.claude .body li { margin-bottom:4px; } .msg.claude .body ol li::marker { color:#7fbfb5; font:12px "SF Mono",Menlo,monospace; }
+.msg.you { border-left:2px solid var(--teal); padding:6px 12px; background:#101615; } .msg.you .who { color:#6fa79e; } .msg.you .body { font-size:13.5px; color:#e6f0ee; white-space:pre-wrap; }
+.msg.peer { border-left:2px solid #8fa3b8; padding:6px 12px; background:#0f1216; } .msg.peer .who { color:#8fa3b8; } .msg.peer .body { font-size:13px; color:#c8d2dc; white-space:pre-wrap; }
+.tools { display:flex; flex-wrap:wrap; gap:6px; } .tool { display:inline-flex; gap:6px; align-items:center; font:11px "SF Mono",Menlo,monospace; color:#7a7a7a; border:1px solid #222; background:#111; padding:2px 8px; white-space:nowrap; max-width:420px; overflow:hidden; text-overflow:ellipsis; }
+table.t { border-collapse:collapse; margin:4px 0 10px; font-size:12.5px; } table.t th { text-align:left; font:10.5px "SF Mono",Menlo,monospace; letter-spacing:.06em; color:#6a6a6a; font-weight:400; padding:4px 14px 4px 0; border-bottom:1px solid #262626; } table.t td { padding:5px 14px 5px 0; border-bottom:1px solid #1a1a1a; color:#cfcfcf; vertical-align:top; }
+.insight { border:1px solid #23413c; background:#0d1413; padding:9px 12px; margin:6px 0 8px; } .insight .lbl { color:#7fbfb5; display:flex; gap:6px; align-items:center; margin-bottom:5px; } .insight ul { margin:0; padding-left:16px; color:#bcd6d1; font-size:12.5px; }
+
+/* Test lock line along the bottom of the board */
+.main { position:relative; }
+@media (prefers-reduced-motion: reduce) { .segs s.c, .rows .r.c i, .hl .sp { animation:none; } }
+
+.key { white-space:nowrap; }
+.k7 .about .empty, .k7 .now .empty { color:#4e4e4e; }
+.team7 .th > .lbl { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; flex:0 1 auto; line-height:1.3; }
+.team7 .th .prog.team { flex:0 0 260px; } .team7 .th .prog.team > span:first-child { max-width:none; flex:none; }
+.segs.full s, .segs.full s.d, .segs.full s.c, .segs.full s.o { background:#5f9a6a; animation:none; } .segs.cont.full i { background:#5f9a6a; }
+
+/* Pages of eight (owner 7 Dec): the next page slides in from the side it came from */
+.page.r { animation:pageR .42s cubic-bezier(.45,0,.25,1); } .page.l { animation:pageL .42s cubic-bezier(.45,0,.25,1); }
+@keyframes pageR { from { transform:translateX(28px); opacity:0; } } @keyframes pageL { from { transform:translateX(-28px); opacity:0; } }
+.pager { position:sticky; bottom:31px; z-index:5; display:flex; align-items:center; justify-content:center; gap:8px; padding:6px 0; background:#0b0b0b; font:11px "SF Mono",Menlo,monospace; color:#6a6a6a; }
+.pager .key { padding:2px 9px; } .pager .key:disabled { opacity:.3; }
+.pager .dot { width:8px; height:8px; padding:0; border:1px solid #555; background:none; cursor:pointer; } .pager .dot.on { background:#ddd; border-color:#ddd; }
+.pager span { margin-left:8px; }
+@media (prefers-reduced-motion: reduce) { .page.r, .page.l { animation:none; } }
+
+/* One page fills the window and never scrolls (owner 7 Dec); only cards and the open card scroll inside.
+   Sections share the height by the card rows they use (their grids are size-contained, so a section's own size is
+   just its header): every card row on every page is the same height. */
+.main { overflow:hidden; display:flex; flex-direction:column; }
+.main > .fit { flex:1 1 0; min-height:0; display:flex; flex-direction:column; }
+.main > .fit > .page { flex:1 1 0; min-height:0; display:flex; flex-direction:column; gap:14px; }
+.sec { flex:var(--rows, 1) 1 auto; min-height:0; display:flex; flex-direction:column; }
+.sec > .team7 { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; margin:0; }
+.sec .g7 { flex:1 1 0; min-height:0; contain:size; grid-auto-rows:minmax(0,1fr); }
+.sec > .s7 { flex:none; }
+.pager { margin-top:10px; }
+/* Closed cards: exactly one row tall; content that does not fit scrolls inside the card, footer at the bottom. */
+.k7.tile:not(.xp) { grid-row:auto; display:flex; flex-direction:column; height:auto; min-height:0; }
+.k7.tile:not(.xp) > .xin { grid-row:auto; display:flex; flex-direction:column; flex:1 1 0; min-height:0; overflow-y:auto; overflow-x:hidden; height:auto; scrollbar-width:thin; }
+.k7.tile:not(.xp) > .xin > .mt { margin-top:auto; }
+.k7.tile:not(.xp) > .xin > * { flex:none; }
+.k7 .now { -webkit-line-clamp:unset; display:block; }
+.k7.tile.xp { height:auto; min-height:0; }
+/* The footer (tests, context, Open) stays in view at the bottom of the card while the rest scrolls behind it. */
+.k7.tile:not(.xp) > .xin > .dl, .k7.tile:not(.xp) > .xin > .mt { align-self:stretch; }
+.k7.tile:not(.xp) > .xin > .mt { position:sticky; bottom:-1px; z-index:1; background:#0e0e0e; padding-bottom:1px; }
+/* Empty rows on a part-full page: same share as a card row (plus about one section header), so rows match. */
+.spare { flex:var(--rows, 1) 1 60px; min-height:0; }
+/* One or two sessions (owner 7 Dec): each sits open, full height, side by side; no "back to board" button. */
+.main > .fit > .page.roomy { display:grid; grid-template-columns:repeat(var(--c, 1), minmax(0, 1fr)); grid-template-rows:repeat(var(--r, 1), minmax(0, 1fr)); gap:14px; }
+/* Three sessions: the first takes the whole top row (owner 7 Dec); drag a header to choose which. */
+.page.roomy > .k7:first-child:nth-last-child(3), .page.roomy > .k7:first-child:nth-last-child(5) { grid-column:1 / -1; }
+.page.roomy > .k7 > .xin > .hd[draggable] { cursor:grab; } .page.roomy > .k7 > .xin > .hd[draggable]:active { cursor:grabbing; }
+.page.roomy > .k7.tile.xp { min-height:0; display:flex; flex-direction:column; } .page.roomy > .k7.tile.xp > .xin { flex:1 1 0; min-height:0; }
+.page.roomy .k7 .key.x { display:none; }
+.page.roomy .xbody { grid-template-columns:minmax(300px, 380px) minmax(0, 1fr); }
+/* Conversation, easier to read (owner 7 Dec): the panel stands out from the card, messages are clearly apart,
+   the reply box is its own strip, and the terminal fills its tab. */
+.cv { background:#141414; border:1px solid #2c2c2c; }
+.cvh { background:#181818; border-bottom:1px solid #2c2c2c; } .cvh .key.warn { margin-left:auto; border-color:var(--o); color:#f3b996; }
+.seg { border-color:#333; } .seg button { color:#8a8a8a; } .seg button.on { background:#262626; color:#f0f0f0; }
+.msgs { gap:0; padding:6px 18px 14px; }
+.msg { padding:14px 0; } .msg + .msg { border-top:1px solid #262626; }
+.msg .who { color:#8a8a8a; } .msg .who time { color:#5c5c5c; }
+.msg.claude .body { font-size:14px; line-height:1.6; color:#e6e6e6; }
+.msg.you, .msg.peer { padding:10px 14px; margin:10px 0; border-top:0; } .msg.you + .msg, .msg.peer + .msg { border-top:0; }
+.msg.you { background:#14231f; } .msg.peer { background:#121821; }
+.tools { padding:8px 0; } .msg + .tools { border-top:1px solid #262626; }
+.reply { flex:none; display:flex; gap:10px; align-items:flex-end; padding:10px 12px; background:#1a1a1a; border-top:1px solid #333; }
+.reply textarea { flex:1; resize:none; background:#0b0b0b; border:1px solid #3c3c3c; color:#f0f0f0; padding:10px 12px; font:13.5px -apple-system,system-ui,sans-serif; line-height:1.45; outline:none; }
+.reply textarea:focus { border-color:#7a7a7a; } .reply textarea::placeholder { color:#666; }
+.termwrap { flex:1 1 0; min-height:0; flex-direction:column; padding:4px 8px 0; background:#0e0e0e; }
+.termwrap .term { flex:1 1 0; min-height:0 !important; height:auto !important; }
+/* The open card's footer keeps one height whether or not its Close session button shows (owner 7 Dec: sending a
+   message removed the button and the conversation jumped 9 px). */
+.k7.tile.xp .mt { min-height:31px; box-sizing:border-box; align-items:center; }
+/* Same top edge in every state, so a state change only recolours it and nothing inside moves (7 Dec). */
+.k7.tile { border-top-width:2px; }
+.msg.you.pending { opacity:.75; } .msg.you.pending .who time { color:#6fa79e; }
+/* Page dots keep their row even with one page, hidden (7 Dec). */
+.pager.none { visibility:hidden; pointer-events:none; }
+/* Sending and replies (owner 7 Dec): your message rises in, new replies fade up, and dots show a reply is coming. */
+@keyframes msgIn { from { opacity:0; transform:translateY(8px); } }
+.msg.you.pending { animation:msgIn .32s cubic-bezier(.45,0,.25,1); }
+.msgs.live .msg.claude, .msgs.live .msg.peer, .msgs.live .tools { animation:msgIn .4s cubic-bezier(.45,0,.25,1); }
+.typing { display:flex; align-items:center; gap:10px; padding:12px 0 4px; font:11px "SF Mono",Menlo,monospace; letter-spacing:.06em; color:#8a8a8a; animation:msgIn .3s ease-out; }
+.typing .dots { display:inline-flex; gap:4px; } .typing .dots i { width:5px; height:5px; border-radius:50%; background:#9a9a9a; animation:typingDot 1.2s ease-in-out infinite; }
+.typing .dots i:nth-child(2) { animation-delay:.15s; } .typing .dots i:nth-child(3) { animation-delay:.3s; }
+@keyframes typingDot { 0%, 60%, 100% { opacity:.25; transform:translateY(0); } 30% { opacity:1; transform:translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .msg, .typing, .typing .dots i { animation:none !important; } }
+/* The badge keeps one width whatever it says, so the name beside it never shifts (7 Dec). */
+.k7 .hd .badge { min-width:96px; text-align:center; box-sizing:border-box; }
+/* Coloured edges by what the card needs (owner 7 Dec): the whole edge tinted, the top strong. */
+.k7.tile.turn, .k7.tile.turn:hover { border-color:#5a2a14; border-top-color:var(--o); }
+.k7.tile.testing, .k7.tile.testing:hover { border-color:#5a4a14; border-top-color:#e8c34a; }
+.k7.tile.problem, .k7.tile.problem:hover { border-color:#5a1a18; border-top-color:#e0564a; }
+.k7.tile.fin, .k7.tile.fin:hover, .k7.tile.ready, .k7.tile.ready:hover { border-color:#24452a; border-top-color:#3f8a48; }
+.badge.problem, .badge.stall { color:#e0564a; border-color:#5a1a18; }
+/* Conversation a size smaller (owner 7 Dec: slightly too large). */
+.cv .msg.claude .body { font-size:12.5px; line-height:1.55; } .cv .msg.you .body { font-size:12.5px; } .cv .msg.peer .body { font-size:12px; }
+.cv .msg.claude .body code { font-size:11px; } .cv .msg .who { font-size:9.5px; }
+/* Working is violet; idle stays grey (owner 7 Dec). */
+.k7.tile.busy, .k7.tile.busy:hover { border-color:#2e2650; border-top-color:#9b7be0; }
+.badge.work { color:#b49cf0; border-color:#3a2e66; }
+.led.work { background:#9b7be0; }
+/* Weekly usage ring (owner 7 Dec). */
+.usage { display:inline-flex; align-items:center; gap:8px; margin-left:14px; --u:#4fb3a6; }
+.usage.warm { --u:#e0a63a; } .usage.hot { --u:#e0564a; } .usage.none { --u:#3a3a3a; }
+.usage .ring { transform:rotate(-90deg); overflow:visible; }
+.usage .ring circle { fill:none; stroke-width:4; }
+.usage .ring .track { stroke:#1f1f1f; }
+.usage .fc { display:flex; flex-direction:column; gap:1px; font:11px "SF Mono",Menlo,monospace; color:#7a7a7a; white-space:nowrap; } .usage .fc b { font-weight:500; color:#9a9a9a; } .usage .fc small { font-size:10px; color:#5f5f5f; } .usage .fc.late b { color:var(--o); }
+.usage .ring .fill { stroke:var(--u); stroke-linecap:round; transition:stroke-dashoffset 1.2s cubic-bezier(.45,0,.25,1), stroke .6s ease; animation:ringIn 1.4s cubic-bezier(.45,0,.25,1); }
+@keyframes ringIn { from { stroke-dashoffset:94.25; } }
+.usage .ul { display:flex; flex-direction:column; line-height:1.1; font:11px "SF Mono",Menlo,monospace; }
+.usage .ul b { font-size:14px; color:#e6e6e6; font-weight:600; } .usage.none .ul b { color:#666; }
+.usage .ul small { font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:#6a6a6a; }
+.usage .five { display:block; width:56px; height:3px; background:#1f1f1f; margin-top:3px; } .usage .five i { display:block; height:100%; background:#8a8a8a; transition:width 1s ease; }
+@media (prefers-reduced-motion: reduce) { .usage .ring .fill { animation:none; transition:none; } }
+/* Waiting (on a background job, a helper, a wake-up) is blue (owner 7 Dec). */
+.k7.tile.waiting, .k7.tile.waiting:hover { border-color:#1c3350; border-top-color:#4a90e2; }
+.badge.wait { color:#6aa8f0; border-color:#24456e; } .led.wait { background:#4a90e2; }
+/* Testing mode (owner 7 Dec): yellow; CI amber; a red tint once anything fails. */
+.badge.testing { color:#e8c34a; border-color:#5a4a14; }
+.testbar { margin-top:10px; padding:8px 10px; border:1px solid #3a3214; background:#15130a; font:11px "SF Mono",Menlo,monospace; color:#bdb48a; }
+.testbar.ci { border-color:#3e2c12; background:#161009; }
+.testbar.bad { border-color:#5a1a18; background:#170c0b; }
+.testbar .tl { display:flex; gap:8px; align-items:baseline; min-width:0; }
+.testbar .tl b { color:#e8c34a; letter-spacing:.08em; text-transform:uppercase; font-size:10px; } .testbar.ci .tl b { color:#e0a63a; }
+.testbar .tn { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#d6d0b0; } .testbar .tt { color:#7a7458; }
+.testbar .tb { height:4px; background:#262214; margin:7px 0 5px; overflow:hidden; position:relative; }
+.testbar .tb i { display:block; height:100%; background:#e8c34a; transition:width .8s cubic-bezier(.45,0,.25,1); } .testbar.ci .tb i { background:#e0a63a; } .testbar.bad .tb i { background:#e0564a; }
+.testbar .tb.run i { position:absolute; width:30%; animation:testRun 1.6s ease-in-out infinite; }
+@keyframes testRun { from { left:-30%; } to { left:100%; } }
+.testbar .tc { display:flex; justify-content:space-between; gap:8px; color:#9a9478; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } .testbar.bad .tc { color:#e08a80; }
+.testbar .tleft { margin-top:3px; color:#c9c19a; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } /* what is still to run (owner 9 Dec) */
+@media (prefers-reduced-motion: reduce) { .testbar .tb.run i { animation:none; left:0; } }
+/* The open card's column steps down to fit (owner 7 Dec): 1 slims empty panels and gaps; 2-4 lay it out smaller (zoom
+   re-lays out text, so it stays sharp, unlike scaling). */
+.xcol .inner[data-fit]:not([data-fit="0"]) { gap:7px; }
+.xcol .inner[data-fit]:not([data-fit="0"]) .pn { padding:7px 11px; }
+.xcol .inner[data-fit]:not([data-fit="0"]) .pn.none { padding:5px 11px; display:flex; align-items:center; gap:12px; }
+.xcol .inner[data-fit]:not([data-fit="0"]) .pn.none .ph { margin:0; }
+.xcol .inner[data-fit]:not([data-fit="0"]) .pn.none .empty { margin:0; }
+.xcol .inner[data-fit="2"] { zoom:.93; } .xcol .inner[data-fit="3"] { zoom:.86; } .xcol .inner[data-fit="4"] { zoom:.8; }
+/* Open card: About sits in the header's spare width (owner 7 Dec), two lines at most. */
+.k7 .hd .about.hab { flex:1 1 0; min-width:0; margin:0 18px; align-self:center; font-size:12.5px; line-height:1.4; color:#a8a8a8; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; padding-left:10px; border-left:2px solid #2a2a2a; }
+.k7 .hd .about.hab .lbl { margin-right:8px; }
+.k7 .hd:has(.hab) .badge { margin-left:0; }
+.xcol .dl { display:flex; flex-wrap:wrap; gap:4px 12px; font:11px "SF Mono",Menlo,monospace; color:#6f6f6f; padding:2px 2px 0; }
+/* A narrow open card (five sessions: the four below) stacks its two halves: summary on top, conversation under it. */
+.k7.tile.xp { container-type:inline-size; }
+@container (max-width: 760px) {
+  .xbody { grid-template-columns:minmax(0, 1fr) !important; grid-template-rows:minmax(0, 1fr) minmax(0, 1.15fr); }
+  .k7 .hd .about.hab { display:none; }
+  .xcol .inner > .about-n { display:block; }
+}
+/* Reply boxes grow with their text (owner 7 Dec). */
+.yrow textarea.inp { flex:1; resize:none; font:inherit; line-height:1.4; min-height:30px; }
+/* The working line takes Claude Code's spinner text; each new step fades in (owner 7 Dec). */
+.typing .tx { animation:txIn .35s cubic-bezier(.45,0,.25,1); }
+@keyframes txIn { from { opacity:0; transform:translateY(3px); } to { opacity:1; transform:none; } }
+/* State change (owner 7 Dec): the new colour sweeps along the top edge from the left while the orb spins up. */
+.k7.tile { position:relative; --edge:#8a8a8a; }
+.k7.tile.turn { --edge:var(--o); } .k7.tile.testing { --edge:#e8c34a; } .k7.tile.problem { --edge:#e0564a; }
+.k7.tile.fin, .k7.tile.ready { --edge:#5fbf6a; } .k7.tile.busy { --edge:#a88bf0; } .k7.tile.waiting { --edge:#5a9ff0; }
+.k7 .edgefx { position:absolute; left:0; right:0; top:0; height:2px; background:var(--edge); transform-origin:left center; pointer-events:none; z-index:1; animation:edgeSweep .9s cubic-bezier(.45,0,.25,1) forwards; }
+@keyframes edgeSweep { 0% { transform:scaleX(0); opacity:1; } 60% { transform:scaleX(1); opacity:1; } 100% { transform:scaleX(1); opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .k7 .edgefx { display:none; } }
+/* A message the app could not send says why, just above the box (owner 7 Dec). */
+.convo .refused, .refused { margin:0 14px; padding:6px 10px; border-left:2px solid var(--o); background:#1a110b; color:#f0b48f; font:12px/1.4 -apple-system, system-ui, sans-serif; }
+/* Darrow's plain explanation of a session, under its header (Plan 4). */
+/* The terminal's own title (Claude Code's spinner text) beside the tabs while Terminal is open. */
+.cvh .ttl { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-left:12px; font:11px ui-monospace,Menlo,monospace; color:#8a8a8a; }
+
+/* Claude Code's question box, answered on the card (owner 7 Dec). Flat and square like the rest: an outlined row per
+   option, a square box that fills orange when picked (a tick for tick-several); no pills, no glow. */
+.yb .choice { display:flex; flex-direction:column; gap:12px; }
+.choice .cq { display:flex; flex-direction:column; gap:6px; }
+.choice .cqh { display:flex; align-items:baseline; gap:8px; }
+.choice .cqh .lbl { color:#c4774f; }
+.choice .hint { font:11px ui-monospace,Menlo,monospace; color:#8a6a5a; }
+.choice .cqq { margin:0; color:#f0dfd6; font:13px/1.4 -apple-system,system-ui,sans-serif; }
+.choice .cqo { display:flex; flex-direction:column; gap:4px; }
+.choice .opt { all:unset; cursor:pointer; display:flex; align-items:flex-start; gap:10px; padding:7px 10px; border:1px solid #3a2216; background:#1a110c; }
+.choice .opt:hover:not(:disabled) { border-color:#6a3a22; background:#20140d; }
+.choice .opt:focus-visible { outline:1px solid var(--o); outline-offset:1px; }
+.choice .opt:disabled { cursor:default; opacity:.7; }
+.choice .opt .box { flex:none; position:relative; width:12px; height:12px; margin-top:2px; border:1px solid #8a5a40; }
+.choice .opt.on { border-color:#a8572c; background:#24150c; }
+.choice .opt.on .box { border-color:var(--o); }
+.choice .cqo:not(.multi) .opt.on .box::after { content:''; position:absolute; inset:2px; background:var(--o); }
+.choice .cqo.multi .opt.on .box::after { content:'✓'; position:absolute; inset:-3px 0 0 1px; color:var(--o); font:bold 11px -apple-system,system-ui,sans-serif; }
+.choice .ot { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.choice .ol { color:#f0dfd6; font:13px -apple-system,system-ui,sans-serif; }
+.choice .od { color:#a8887a; font:12px/1.35 -apple-system,system-ui,sans-serif; }
+.choice .inp.own { width:100%; box-sizing:border-box; }
+.choice .yrow { margin-top:0; }
+.choice .key.go { border-color:var(--o); color:#f6c9a8; } .choice .key.go:disabled { border-color:#3a2216; color:#6a5a50; }
+
+/* In the conversation it takes the message box's place, as in Claude Code, and scrolls if it is taller than the room. */
+.cv .cvq { flex:none; max-height:62%; overflow-y:auto; scrollbar-width:thin; padding:12px 14px; border-top:1px solid #3a2216; background:#140d09; }
+
+/* A permission prompt waits in its terminal: one plain orange bar says where to answer it (owner 7 Dec). */
+.cv .permbar { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:12px; margin:8px 10px 0; padding:8px 12px; border:1px solid #6a3a22; background:#1a110c; color:#f0c8a8; font:12.5px -apple-system,system-ui,sans-serif; }
+.cv button.permbar { cursor:pointer; } .cv button.permbar:hover { background:#20140d; border-color:var(--o); }
+.cv .permbar span { flex:1; } .cv .permbar b { font:500 11.5px ui-monospace,Menlo,monospace; color:var(--o); }
+.choice .cq + .cq { padding-top:12px; border-top:1px solid #2a1a12; }
+/* Send stays in view while the questions scroll. */
+.cv .cvq .choice > .yrow { position:sticky; bottom:-12px; margin:0 -14px -12px; padding:10px 14px; background:#140d09; border-top:1px solid #2a1a12; }
+.choice .yrow { display:flex; gap:12px; align-items:center; font-size:12px; color:#d9b8a8; }
+
+/* Send now (owner 8 Dec): a message sent while it works waits in Claude Code's queue; this interrupts so it goes in now. */
+.cv .sendnow { display:flex; align-items:center; gap:12px; margin:6px 0 2px; padding:7px 10px; border:1px solid #2c2c2c; background:#151515; font:12px -apple-system,system-ui,sans-serif; color:#a8a8a8; }
+.cv .sendnow span { flex:1; }
+/* State at a glance (owner 9 Dec: make each stage more noticeable). Flat: the whole card takes a faint tint of its state
+   colour, the full border is in that colour with a stronger top, and the badge is filled. Idle stays plain grey. */
+.k7.tile { border-top-width:3px; }
+.k7.tile.turn, .k7.tile.turn:hover { background:#150e0a; border-color:#6a3416; border-top-color:var(--o); }
+.k7.tile.testing, .k7.tile.testing:hover { background:#14120a; border-color:#6a5818; border-top-color:#f0cc4e; }
+.k7.tile.problem, .k7.tile.problem:hover { background:#150c0b; border-color:#6a221c; border-top-color:#e0564a; }
+.k7.tile.fin, .k7.tile.fin:hover, .k7.tile.ready, .k7.tile.ready:hover { background:#0c130e; border-color:#2e5a36; border-top-color:#5fbf6a; }
+.k7.tile.busy, .k7.tile.busy:hover { background:#100e17; border-color:#3e3170; border-top-color:#9b7be0; }
+.k7.tile.waiting, .k7.tile.waiting:hover { background:#0c1016; border-color:#25476f; border-top-color:#5a9ff0; }
+.k7.turn .hd .badge { background:#2a150a; color:#ff8a55; border-color:#8a3f1a; }
+.k7.testing .hd .badge { background:#2a230a; color:#f5d466; border-color:#8a7420; }
+.k7.problem .hd .badge { background:#2a110f; color:#f07468; border-color:#8a2a22; }
+.k7.fin .hd .badge, .k7.ready .hd .badge { background:#12261a; color:#7fd08a; border-color:#2f6a3a; }
+.k7.busy .hd .badge { background:#1c1630; color:#c4b0f5; border-color:#4a3a86; }
+.k7.waiting .hd .badge { background:#0f1d2e; color:#8cbcf5; border-color:#2c5486; }
+/* Testing is running: a short yellow strip travels along the top edge (no glow), and the test bar is the yellow panel. */
+.k7.tile.testing::after { content:''; position:absolute; top:0; left:0; width:22%; height:2px; background:#fff0a8; pointer-events:none; animation:testEdge 2.6s cubic-bezier(.45,0,.25,1) infinite; }
+@keyframes testEdge { 0% { left:0; opacity:0; } 15% { opacity:1; } 85% { opacity:1; } 100% { left:78%; opacity:0; } }
+.k7.testing .testbar { background:#1d1909; border-color:#6a5818; }
+@media (prefers-reduced-motion: reduce) { .k7.tile.testing::after { display:none; } }
+/* Files in the message box (owner 9 Dec): drop or paste; each a chip with a thumbnail and ×, sent as paths. */
+.reply.has { flex-wrap:wrap; }
+.reply .drops { flex:0 0 100%; display:flex; flex-wrap:wrap; gap:8px; }
+.reply .drop { display:inline-flex; align-items:center; gap:8px; max-width:260px; padding:4px 6px 4px 4px; background:#0b0b0b; border:1px solid #3c3c3c; font:11.5px -apple-system,system-ui,sans-serif; color:#d6d6d6; }
+.reply .drop img { width:36px; height:36px; object-fit:cover; display:block; }
+.reply .drop .ft { width:36px; height:36px; display:grid; place-items:center; background:#1c1c1c; color:#8a8a8a; font:10px "SF Mono",Menlo,monospace; font-style:normal; text-transform:uppercase; }
+.reply .drop > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.reply .drop .rm { background:none; border:0; color:#8a8a8a; font-size:15px; line-height:1; padding:0 2px; cursor:pointer; } .reply .drop .rm:hover { color:#f0f0f0; }
+/* Dragging files over the conversation (owner 9 Dec: the whole area takes them). Flat: a purple edge and one line. */
+.cv { position:relative; }
+.cv .dropzone { position:absolute; inset:0; z-index:5; display:grid; place-items:center; background:rgba(12,10,18,.82); box-shadow:inset 0 0 0 1px #8b6cf0; pointer-events:none; }
+.cv .dropzone span { font:12px "SF Mono",Menlo,monospace; letter-spacing:.08em; color:#c9bcf5; padding:8px 14px; border:1px solid #4a3a86; background:#16121f; }
