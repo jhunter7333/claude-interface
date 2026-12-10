@@ -82,3 +82,8 @@ export function withRealNames<T extends Session>(sessions: T[]): T[] {
 export const SUPPORT_NAME = 'Dashboard support';
 export const openSupport = (sessions: Session[]): Session | undefined =>
   sessions.find(s => !s.closedAt && !s.ended && displayName(s) === SUPPORT_NAME);
+
+/** The Decisions session (owner 10 Dec): the drawer's "Talk them through" opens the one already on the board, else starts one. */
+export const DECISIONS_NAME = 'Decisions';
+export const openDecisions = (sessions: Session[]): Session | undefined =>
+  sessions.find(s => !s.closedAt && !s.ended && (displayName(s) === DECISIONS_NAME || (s as { kind?: string }).kind === 'Decisions'));

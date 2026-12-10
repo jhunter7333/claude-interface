@@ -1,4 +1,4 @@
-import { displayName } from '../shared/names';
+import { displayName, openDecisions } from '../shared/names';
 import { boxAtBottom, promptWords, reviewOpen, showsQuestion, trustOpen } from './screens';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -39,6 +39,8 @@ export class Actions {
       if (s.ended) { this.moving.delete(id); await this.reopen(id).catch(() => {}); }
     }
   }
+  /** Starts the Decisions session when none is open (set by index.ts). */
+  startDecisions?: () => Promise<ActionResult>;
   sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 
   constructor(private d: ActionDeps) {
@@ -71,6 +73,11 @@ export class Actions {
         const failed: string[] = [];
         for (const id of a.ids) if (!(await this.close(id, false)).ok) failed.push(id);
         return failed.length ? { ok: false, reason: 'some refused', failed } : OK;
+      }
+      case 'decisions': {
+        // The Decisions session (owner 10 Dec): one at a time; an open one is reused.
+        if (openDecisions(this.d.registry.snapshot().sessions)) return OK;
+        return this.startDecisions ? this.startDecisions() : { ok: false, reason: 'unsupported: decisions' };
       }
       case 'reopen': return this.reopen(a.id);
       case 'moveIn': {

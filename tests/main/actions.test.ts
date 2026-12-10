@@ -312,3 +312,17 @@ test('a message is held while a new-style box is open, and the new trust screen 
   Object.assign(t2.tmux, { capture: vi.fn(async () => ' ❯ No, exit\n   Yes, I trust this folder\n\n enter to confirm · esc to cancel') });
   expect((await t2.a.handle({ type: 'answer', id: 's1', text: 'go' })).ok).toBe(false);
 });
+
+test('owner 10 Dec: the decisions action reuses an open Decisions session', async () => {
+  const { a, sessions } = setup();
+  const start = vi.fn(async () => ({ ok: true as const }));
+  a.startDecisions = start;
+  expect(await a.handle({ type: 'decisions' })).toEqual({ ok: true });
+  expect(start).toHaveBeenCalledTimes(1); // none open: it starts one
+  sessions.set('d1', { ...sessions.get('s1')!, id: 'd1', name: 'Decisions', closedAt: null, ended: false } as Session);
+  expect(await a.handle({ type: 'decisions' })).toEqual({ ok: true });
+  expect(start).toHaveBeenCalledTimes(1); // one is open: reused
+  sessions.set('d1', { ...sessions.get('d1')!, closedAt: 5 });
+  await a.handle({ type: 'decisions' });
+  expect(start).toHaveBeenCalledTimes(2);
+});

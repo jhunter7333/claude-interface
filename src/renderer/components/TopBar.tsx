@@ -41,7 +41,7 @@ import { ClosedToday } from './ClosedToday';
 import { UsageRing } from './UsageRing';
 import { AccountButton } from './AccountButton';
 
-export function TopBar({ snapshot, onNew, onJump, onAct = () => {}, onAll, onSupport, onTodo, todoCount = 0 }: { snapshot: BoardSnapshot; onNew: () => void; /** To do (owner 10 Dec) */ onTodo?: () => void; todoCount?: number; onJump: () => void; onAct?: (a: Action) => unknown; onAll?: () => void; onSupport?: () => void }) {
+export function TopBar({ snapshot, onNew, onJump, onAct = () => {}, onAll, onSupport, onTodo, todoCount = 0, onDecisions }: { snapshot: BoardSnapshot; onNew: () => void; /** To do (owner 10 Dec) */ onTodo?: () => void; todoCount?: number; /** Decisions inbox (owner 10 Dec) */ onDecisions?: () => void; onJump: () => void; onAct?: (a: Action) => unknown; onAll?: () => void; onSupport?: () => void }) {
   const open = snapshot.sessions.filter(s => !s.closedAt && !s.ended).length; // the same sessions the board shows (7 Dec)
   const { fiveHour, sevenDay } = snapshot.limits;
   const parts = [`${open} sessions`];
@@ -51,6 +51,9 @@ export function TopBar({ snapshot, onNew, onJump, onAct = () => {}, onAll, onSup
       <button class="key" onClick={onJump}><kbd>⌘K</kbd>Jump to…</button>
       {onAll && <button class="key" onClick={onAll}><kbd>G</kbd>All terminals</button>}
       {onTodo && <button class="key todobtn" title="Today's 3, ideas and next steps. ⌃T adds one from any app." onClick={onTodo}><kbd>T</kbd>To do{todoCount > 0 && <span class="n">{todoCount}</span>}</button>}
+      {onDecisions && (snapshot.decisions?.counts.open ?? 0) > 0 && (
+        <button class={`key decbtn${snapshot.decisions!.counts.stale > 0 ? ' stale' : ''}`} title="Questions sessions filed instead of stopping. Over a day old turns orange." onClick={onDecisions}><kbd>D</kbd>Decisions <span class="n">{snapshot.decisions!.counts.open}</span></button>
+      )}
       <ClosedToday sessions={snapshot.sessions} now={Date.now()} onAct={onAct} />
       <span class="sp" />
       <span class="m dim2" style={{ fontSize: '11px' }}>{parts.join(' · ')}</span>

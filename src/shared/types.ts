@@ -93,7 +93,7 @@ export interface Decision {
   answer?: { text: string; at: number; via: 'app' | 'phone' | 'session' | 'question-box'; rule: boolean; ruleAdded: boolean; undo: boolean; /** session ids */ delivered: string[] };
 }
 export interface DecisionCounts { open: number; wentAhead: number; skipped: number; /** Open over 24 h. */ stale: number; oldestAt: number | null }
-export type DecisionView = Pick<Decision, 'id' | 'topic' | 'question' | 'recommend' | 'options' | 'action' | 'lasting' | 'why' | 'cost' | 'undo'> & { askedBy: string[]; askedAt: number };
+export type DecisionView = Pick<Decision, 'id' | 'topic' | 'question' | 'recommend' | 'options' | 'action' | 'lasting' | 'why' | 'cost' | 'undo'> & { askedBy: string[]; askedAt: number; /** The asking repo's folder name (no path). */ repo?: string };
 export interface DecisionsSnapshot { counts: DecisionCounts; items: DecisionView[]; answeredToday: { count: number; rules: number } }
 export interface DecisionAnswer { text: string; rule: boolean; undo: boolean }
 export interface BoardSnapshot { sessions: Session[]; /** open questions for the owner (10 Dec) */ decisions?: DecisionsSnapshot; limits: { fiveHour: number | null; sevenDay: number | null }; at: number; lock?: LockState; /** shared queues that are busy or paused (10 Dec) */ queues?: QueueView[]; /** weekly usage forecast, when known (8 Dec) */ forecast?: Forecast }
@@ -117,6 +117,7 @@ export interface AppData { /** A lock folder other tools also take for heavy run
   /** Set while the owner is away (8 Dec). */ away?: AwayState | null;
   /** Weekly usage % samples, last 24 h, for the forecast (8 Dec). */ usage?: { at: number; pct: number }[];
   /** Each card when the owner last opened or closed it (8 Dec). */ seen?: Record<string, SeenMark>;
+  /** Where the Decisions session starts (owner 10 Dec); default ~/Code/Milkcrate. */ decisionsCwd?: string;
   /** Mac and phone alerts (owner 10 Dec). Default: needs. */ alerts?: AlertLevel;
   /** Morning digest (owner 10 Dec): "HH:MM" local or "off"; default 08:00. */ digestAt?: string; /** Local day (YYYY-MM-DD) of the last digest, so it never goes twice a day. */ lastDigestDate?: string; lastDigestAt?: number;
   /** Paired phones and the push keys (owner 10 Dec). Never logged or shown. */ /** To do items (owner 10 Dec). */ todos?: Todo[]; /** Free notes under the to-do list (owner 10 Dec). */ todoNotes?: string;
@@ -137,7 +138,7 @@ export type Action =
   | { type: 'interrupt'; id: string }
   | { type: 'choose'; id: string; answers: ChoiceAnswer[] }
   | { type: 'close'; id: string; force: boolean; /** end a working session the app runs, without typing into it */ stop?: boolean } | { type: 'closeAllReady'; ids: string[] }
-  | { type: 'reopen'; id: string } | { type: 'moveIn'; id: string } | { type: 'openInGhostty'; id: string } | { type: 'new'; req: NewSessionRequest } | { type: 'support' } | { type: 'queueMove'; id: string } | { type: 'queueCancel'; id: string } | { type: 'queuePause'; queue: string; on: boolean }
+  | { type: 'reopen'; id: string } | { type: 'moveIn'; id: string } | { type: 'openInGhostty'; id: string } | { type: 'new'; req: NewSessionRequest } | { type: 'support' } | { type: 'decisions' } | { type: 'queueMove'; id: string } | { type: 'queueCancel'; id: string } | { type: 'queuePause'; queue: string; on: boolean }
   | { type: 'startSetup'; name: string } | { type: 'saveSetup'; name: string }
   | { type: 'ui'; id: string; expanded?: boolean; termHeight?: number };
 export type ActionResult = { ok: true; /** Closing an overseer: every session it closed, and workers left open (8 Dec). */ closed?: string[]; left?: string[] } | { ok: false; reason: string; failed?: string[] };

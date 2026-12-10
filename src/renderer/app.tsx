@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import type { Action, ActionResult, BoardSnapshot, DashApi, Session, Todo } from '../shared/types';
 import { TodoDrawer } from './components/TodoDrawer';
+import { DecisionsDrawer } from './components/DecisionsDrawer';
 import { todoView } from '../shared/todos';
 import { Confirm } from './components/Confirm';
 import { NewSession } from './components/NewSession';
@@ -18,7 +19,7 @@ import { AwayScreen } from './components/AwayScreen';
 import { AllTerminals } from './components/AllTerminals';
 import { TopBar } from './components/TopBar';
 import { isFinished } from './status';
-import { displayName, openSupport } from '../shared/names';
+import { displayName, openDecisions, openSupport } from '../shared/names';
 import { Section } from './components/Section';
 import { TeamFrame } from './components/TeamFrame';
 import { InstallScreen } from './components/InstallScreen';
@@ -72,6 +73,7 @@ export interface BoardProps { snapshot: BoardSnapshot; initialExpanded: string[]
 export function Board({ snapshot, initialExpanded, heights = {}, onUi, onNew = () => {}, loadConversation, roomyMax = 0, onSendTodo = () => {} }: BoardProps) {
   // To do (owner 10 Dec): T opens the drawer; the list lives in the app data and updates from quick capture too.
   const [todoOpen, setTodoOpen] = useState(false);
+  const [decOpen, setDecOpen] = useState(false);
   const [todos, setTodos] = useState<Todo[]>([]);
   useEffect(() => { const t = dash()?.todo; if (!t) return; void t.list().then(setTodos); return t.onChange(setTodos); }, []);
   const sections = splitSections(snapshot.sessions);
@@ -161,12 +163,16 @@ export function Board({ snapshot, initialExpanded, heights = {}, onUi, onNew = (
       // Darrow's screen is on top: Esc returns to the board, every other key is his.
       if (allOpen) return; // its own keys
       if (darrow) return; // the away screen has its own keys (Esc returns, except while away)
+      // A row open in the Decisions drawer takes the first Esc (it folds itself).
+      if (e.key === 'Escape' && document.querySelector('aside.dec .ti.open')) return;
       const el = document.activeElement;
       const cmd = routeKey({ key: e.key, meta: e.metaKey, alt: e.altKey, shift: e.shiftKey }, focusOf(el));
       if (!cmd) return;
       e.preventDefault(); e.stopPropagation();
       const focusedKey = (el?.closest('.k7') as HTMLElement | null)?.dataset.key;
       if (cmd === 'todo') setTodoOpen(x => !x);
+      else if (cmd === 'decisions') setDecOpen(x => !x);
+      else if (decOpen && cmd === 'collapseLast') setDecOpen(false);
       else if (todoOpen && cmd === 'collapseLast') setTodoOpen(false);
       else if (cmd === 'blur') (el as HTMLElement | null)?.blur?.();
       else if (cmd === 'new') onNew();
@@ -312,7 +318,7 @@ export function Board({ snapshot, initialExpanded, heights = {}, onUi, onNew = (
       {darrow && <AwayScreen sessions={snapshot.sessions} needs={sections.needs} forecast={snapshot.forecast} onClose={() => setDarrow(false)}
         onOpen={id => { const s = snapshot.sessions.find(x => x.id === id); if (s) setTimeout(() => openFocus(key(s)), 560); }} />}
       <main class="main" ref={mainEl} onWheel={onWheel} style={{ '--cols': colsFor(box.width - 4), '--tcols': colsFor(box.width - 38) } as any}>
-        <TopBar snapshot={snapshot} todoCount={todoView(todos, now).open} onTodo={() => setTodoOpen(x => !x)} onNew={onNew} onJump={() => setJumping(true)} onAct={act} onAll={() => setAllOpen(true)}
+        <TopBar snapshot={snapshot} todoCount={todoView(todos, now).open} onTodo={() => setTodoOpen(x => !x)} onDecisions={() => setDecOpen(x => !x)} onNew={onNew} onJump={() => setJumping(true)} onAct={act} onAll={() => setAllOpen(true)}
           onSupport={() => { const sup = openSupport(snapshot.sessions); if (sup) openFocus(key(sup)); else void act({ type: 'support' }); }} />
         <div class="fit">
         {roomy ? (
@@ -362,6 +368,9 @@ export function Board({ snapshot, initialExpanded, heights = {}, onUi, onNew = (
       )}
       {todoOpen && <TodoDrawer todos={todos} now={now} onClose={() => setTodoOpen(false)} onOp={o => void dash()?.todo?.op(o)}
         onSend={t => { setTodoOpen(false); onSendTodo(t); }} />}
+      {decOpen && snapshot.decisions && <DecisionsDrawer data={snapshot.decisions} now={now} onClose={() => setDecOpen(false)}
+        onAnswer={(id, a) => void dash()?.decisions?.answer(id, a)}
+        onOpenSession={() => { setDecOpen(false); const s = openDecisions(snapshot.sessions); if (s) openFocus(key(s)); else void act({ type: 'decisions' }); }} />}
       {jumping && (
         <Jump sessions={snapshot.sessions} onClose={() => setJumping(false)} onPick={s => {
           setJumping(false);

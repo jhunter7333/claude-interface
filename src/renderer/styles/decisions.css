@@ -1,0 +1,61 @@
+/* Decisions drawer (owner 10 Dec): the To do drawer's layout (aside.todo); a row folds open in place, like Today's 3 (▸). */
+
+/* Top-bar button: grey count; orange (needs you) only once something has waited over a day. */
+.key.decbtn .n { background:#333; color:#ddd; padding:0 5px; font:700 10px "SF Mono",Menlo,monospace; }
+.key.decbtn.stale { border-color:#5a2b16; color:#ffd9c9; } .key.decbtn.stale .n { background:var(--o); color:#111; }
+
+/* Header: the optional session button is purple, like everything that goes to Claude. */
+aside.dec .key.talk { color:#e3d6ff; border-color:#4c3a73; padding:3px 9px; font-size:10.5px; }
+aside.dec .key.talk:hover { background:#1d1630; }
+
+/* Rows */
+aside.dec .ti { cursor:pointer; padding:9px 4px; }
+aside.dec .num.g { color:var(--g); } aside.dec .num.s { color:var(--dim); }
+aside.dec .tx .q { color:#e6e6e6; }
+aside.dec .tx .ln { color:#a8a8a8; }
+aside.dec .when { display:block; margin-top:3px; }
+aside.dec .when .late { color:var(--o); }
+aside.dec .fold { flex:none; width:10px; font:10px/18px "SF Mono",Menlo,monospace; color:var(--dim2); }
+aside.dec .ti:hover .fold { color:#ddd; }
+aside.dec .ti .acts { align-self:center; }
+aside.dec .acts .ok { color:var(--g); border-color:#2a4a30; }
+
+/* Open: the row and its details share one quiet background; no box inside a box. */
+aside.dec .ti.open { background:#131313; border-bottom-color:transparent; }
+aside.dec .dx { background:#131313; padding:0 14px 14px 25px; border-bottom:1px solid #161616; }
+aside.dec .why { font-size:12px; line-height:1.5; color:#bdbdbd; }
+
+/* Options: the board's question choices (radio dot, label, one-line cost). */
+aside.dec .ch { display:flex; flex-direction:column; gap:5px; margin-top:11px; }
+aside.dec .ch button { display:flex; gap:9px; align-items:flex-start; width:100%; text-align:left; background:#0e0e0e; border:1px solid #2c2c2c; color:#c8c8c8; padding:7px 10px; font-size:12.5px; line-height:1.4; cursor:pointer; }
+aside.dec .ch button:hover { border-color:#4a4a4a; background:#161616; }
+aside.dec .ch i { flex:none; width:10px; height:10px; margin-top:3px; border-radius:50%; border:1px solid #5a5a5a; }
+aside.dec .ch span { flex:1; min-width:0; } aside.dec .ch small { display:block; color:var(--dim); font-size:11.5px; }
+aside.dec .ch em { flex:none; font:normal 9.5px/18px "SF Mono",Menlo,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+aside.dec .ch button.did { border-color:#2a4a30; background:#0f1610; color:#e6e6e6; }
+aside.dec .ch button.did i { border-color:var(--g); background:var(--g); box-shadow:inset 0 0 0 2px #0f1610; }
+aside.dec .ch button.did em { color:var(--g); }
+
+/* Write your own: the board's reply field. */
+aside.dec .own { display:flex; gap:6px; margin-top:8px; }
+aside.dec .own .inp { resize:none; font:12.5px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif; min-height:30px; }
+aside.dec .own .key { align-self:stretch; }
+
+/* Keep / Undo, and Make it a rule on the right. */
+aside.dec .foot { display:flex; gap:6px; align-items:center; margin-top:10px; }
+aside.dec .foot button { background:#151515; border:1px solid #333; color:#ccc; font:10.5px "SF Mono",Menlo,monospace; padding:4px 10px; }
+aside.dec .foot button:hover { color:#fff; border-color:#666; }
+aside.dec .foot .ok { color:var(--g); border-color:#2a4a30; }
+aside.dec .foot .rule { margin-left:auto; display:flex; gap:7px; align-items:center; background:none; border:0; padding:4px 0; color:var(--dim); }
+aside.dec .foot .rule .tick { margin:0; width:12px; height:12px; }
+
+/* Details: small key / value lines, like the phone's Details. */
+aside.dec .kv { display:grid; grid-template-columns:70px 1fr; gap:4px 10px; margin-top:12px; padding-top:10px; border-top:1px solid #1d1d1d; font-size:11.5px; color:#a8a8a8; }
+aside.dec .kv dt { font:9.5px/17px "SF Mono",Menlo,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--dim2); }
+
+/* Answered today: one folded line. */
+aside.dec .done { display:flex; gap:8px; align-items:center; background:none; border:0; padding:0; width:100%; color:var(--dim2); }
+aside.dec .done .fold { line-height:10px; }
+aside.dec .foot-note { padding:12px 14px; font-size:11.5px; line-height:1.5; color:var(--dim2); }
+aside.dec .kv dd { font:11.5px/17px "Helvetica Neue",Helvetica,Arial,sans-serif; color:#a8a8a8; }
+aside.dec .fold { font-size:11px; }

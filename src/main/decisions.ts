@@ -44,7 +44,8 @@ export function toView(d: Decision, names: NameMap): DecisionView {
     if (!by.includes(label)) by.push(label);
   }
   return { id: d.id, topic: d.topic, question: d.question, recommend: d.recommend, options: d.options, action: d.action, lasting: d.lasting,
-    ...(d.why ? { why: d.why } : {}), ...(d.cost ? { cost: d.cost } : {}), ...(d.undo ? { undo: d.undo } : {}), askedBy: by, askedAt: d.askedAt };
+    ...(d.why ? { why: d.why } : {}), ...(d.cost ? { cost: d.cost } : {}), ...(d.undo ? { undo: d.undo } : {}), askedBy: by, askedAt: d.askedAt,
+    ...(d.askers[0]?.cwd ? { repo: basename(d.askers[0].cwd) } : {}) };
 }
 
 /** Session id → the board's name and whether it is still open. */

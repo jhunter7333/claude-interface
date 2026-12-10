@@ -371,6 +371,8 @@ app.whenReady().then(async () => {
   });
   actions.extra.new = async ({ req }) => startNew(req, setupDeps());
   // Support (owner 9 Dec): a session in this app's own repo; DASH_REPO overrides where that is.
+  // Decisions session (owner 10 Dec): answers the pile as a conversation; starts in decisionsCwd (default ~/Code/Milkcrate).
+  actions.startDecisions = async () => startNew({ kind: 'Decisions', name: 'Decisions', cwd: store.get().decisionsCwd ?? join(HOME, 'Code/Milkcrate'), prompt: '' }, setupDeps());
   actions.extra.support = async () => startNew(supportRequest(process.env.DASH_REPO || join(HOME, 'Code/Claude Interface')), setupDeps());
   actions.extra.startSetup = async ({ name }) => {
     const s = store.get().setups.find(x => x.name === name);

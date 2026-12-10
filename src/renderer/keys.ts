@@ -1,4 +1,4 @@
-export type AppCommand = 'new' | 'all' | 'jump' | 'collapse' | 'collapseLast' | 'closeFocused' | 'nextPage' | 'prevPage' | 'blur' | 'todo';
+export type AppCommand = 'new' | 'all' | 'jump' | 'collapse' | 'collapseLast' | 'closeFocused' | 'nextPage' | 'prevPage' | 'blur' | 'todo' | 'decisions';
 /** field: a text box on the board, like an open card's reply box. */
 export type KeyFocus = 'board' | 'terminal' | 'dialog' | 'field';
 
@@ -14,6 +14,7 @@ export function routeKey(e: { key: string; meta: boolean; alt: boolean; shift: b
   if (key === 'n') return 'new';
   if (key === 'g') return 'all';
   if (key === 't') return 'todo';
+  if (key === 'd') return 'decisions';
   if (key === 'Escape') return 'collapseLast';
   if (key === 'x') return 'closeFocused';
   if (key === 'ArrowRight') return 'nextPage';

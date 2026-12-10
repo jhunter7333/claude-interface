@@ -3,6 +3,7 @@ import './styles/board.css';
 import './styles/cards.css';
 import './styles/away.css';
 import './styles/todo.css';
+import './styles/decisions.css';
 import { Capture } from './components/Capture';
 import { App } from './app';
 import { guardDrops } from './guards';

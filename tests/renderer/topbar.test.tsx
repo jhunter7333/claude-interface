@@ -18,3 +18,19 @@ test('Support opens a session that knows this dashboard (owner 9 Dec)', () => {
   getByText('Support').click();
   expect(asked).toBe(1);
 });
+
+test('owner 10 Dec: Decisions button shows the count and turns orange only when something is over a day old', () => {
+  const snap = (open: number, stale: number) => ({ sessions: [], limits: { fiveHour: null, sevenDay: null }, at: 1,
+    decisions: { counts: { open, wentAhead: open, skipped: 0, stale, oldestAt: 1 }, items: [], answeredToday: { count: 0, rules: 0 } } }) as any;
+  const btn = (c: Element) => c.querySelector('.decbtn');
+  let r = render(<TopBar snapshot={snap(6, 1)} onNew={() => {}} onJump={() => {}} onDecisions={() => {}} />);
+  expect(btn(r.container)?.textContent).toContain('Decisions');
+  expect(btn(r.container)?.textContent).toContain('6');
+  expect(btn(r.container)?.classList.contains('stale')).toBe(true);
+  cleanup();
+  r = render(<TopBar snapshot={snap(3, 0)} onNew={() => {}} onJump={() => {}} onDecisions={() => {}} />);
+  expect(btn(r.container)?.classList.contains('stale')).toBe(false);
+  cleanup();
+  r = render(<TopBar snapshot={snap(0, 0)} onNew={() => {}} onJump={() => {}} onDecisions={() => {}} />);
+  expect(btn(r.container)).toBeNull();
+});

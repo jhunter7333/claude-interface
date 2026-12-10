@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { claudeCommand, startSetup, overseerSetup, saveSetup, countTasks, planProgress, newSession, startNew } from '../../src/main/setups';
+import { claudeCommand, DEFAULT_TEMPLATES, startSetup, overseerSetup, saveSetup, countTasks, planProgress, newSession, startNew } from '../../src/main/setups';
 import { Store } from '../../src/main/store';
 import { hookCommand } from '../../src/main/hooks/install';
 import type { Setup } from '../../src/shared/types';
@@ -272,4 +272,9 @@ test('ledger lines written as "- Task 1/2/17: complete" count every task in them
   writeFileSync(join(r, 'docs/plans/p.md'), [1, 2, 3, 4, 17].map(n => `### Task ${n}: t${n}`).join('\n'));
   writeFileSync(join(r, '.superpowers/sdd/p/progress.md'), '# SDD ledger — plan: docs/plans/p.md\n- Task 1/2/17: complete (commits a..b)\n- Task 3 impl done: x\n- Task 3/4: minor (deferred): y\n');
   expect(planProgress(join(r, 'docs/plans/p.md'))).toMatchObject({ done: 3, total: 5 });
+});
+
+test('owner 10 Dec: the Decisions template lists, takes shorthand, delivers, records', () => {
+  const t = DEFAULT_TEMPLATES.Decisions;
+  for (const re of [/decide list --open --json/, /rules-pending/, /1 yes/, /SendMessage/, /decide answer/, /product-rules\.md/, /undo/, /summary/]) expect(t).toMatch(re);
 });
