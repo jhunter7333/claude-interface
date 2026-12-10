@@ -286,3 +286,10 @@ test('owner 10 Dec: the Decisions template never relays or messages sessions', (
   expect(t).not.toMatch(/ListAgents|--delivered|send it with SendMessage/);
   expect(t).toMatch(/exactly as `decide list --open` numbers them/);
 });
+
+test('newSession never reuses a terminal name a past session held, even when that terminal is gone (owner 10 Dec)', async () => {
+  const d = { ...deps(), usedNames: () => ['plain', 'plain-2'] };
+  d.tmux.list.mockResolvedValue([]);
+  await newSession(req('Plain', { name: '' }), d);
+  expect(d.tmux.newSession.mock.calls[0][0]).toBe('plain-3');
+});

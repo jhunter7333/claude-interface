@@ -228,7 +228,9 @@ export class Actions {
     // Its terminal is still running (7 Dec: each Resume started another copy of one live session): reconnect to it.
     if (mine && !mine.dead) { this.persist(id, { tmuxName: mine.name, owned: true, closedAt: null }); return OK; }
     if (mine?.dead) await this.d.tmux.kill(mine.name).catch(() => undefined);
-    const taken = all.filter(t => t !== mine).map(t => t.name);
+    // Names other sessions hold or held count as taken too (owner 10 Dec: a shared name opened the wrong session).
+    const others = Object.entries(this.d.store.get().sessions).filter(([k]) => k !== id).map(([, m]) => m.tmuxName).filter((n): n is string => !!n);
+    const taken = [...all.filter(t => t !== mine).map(t => t.name), ...others];
     const name = s.tmuxName && !taken.includes(s.tmuxName) ? s.tmuxName : Tmux.safeName(displayName(s), taken);
     await this.d.tmux.newSession(name, s.cwd, ['claude', '--resume', id]);
     this.persist(id, { tmuxName: name, owned: true, closedAt: null });

@@ -42,11 +42,13 @@ export interface SetupDeps {
   onCreated: (meta: SessionMeta & { tmuxName: string }) => void;
   exec?: (cmd: string, args: string[], opts: { cwd: string }) => Promise<unknown>;
   templates?: Partial<Record<SessionKind, string>>;
+  /** Names past sessions held: never reused, or the old card would open the new session (owner 10 Dec). */
+  usedNames?: () => string[];
 }
 
 /** Starts claude in a new tmux session; a one-run SessionStart hook carries the tmux name back so the board can bind it. */
 export async function newSession(req: NewSessionRequest, d: SetupDeps, extra: { group?: string | null; lead?: boolean } = {}): Promise<string> {
-  const taken = (await d.tmux.list()).map(t => t.name);
+  const taken = [...(await d.tmux.list()).map(t => t.name), ...(d.usedNames?.() ?? [])];
   // No name typed: Claude Code titles the session itself from the message (its ai-title), so don't pass -n.
   const tmuxName = Tmux.safeName(req.name || req.kind, taken);
   const bindHook = { hooks: { SessionStart: [{ hooks: [{ type: 'command', command: hookCommand(d.hookPort, d.hookToken, tmuxName), timeout: 3 }] }] } };

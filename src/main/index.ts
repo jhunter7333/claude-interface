@@ -1,4 +1,5 @@
 import { fitFactor, isSmall, nextZoom } from './fit';
+import { usedNames } from './tmuxNames';
 import { appendFile, chmod, readFile, rename, writeFile } from 'node:fs/promises';
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, Notification, powerMonitor, powerSaveBlocker, screen } from 'electron';
 import { AlertWatcher, type Alert } from './alerts';
@@ -380,7 +381,7 @@ app.whenReady().then(async () => {
   setTimeout(digestCheck, 90_000);
   note(`started; phones with alerts: ${phones.list().filter(d => d.push).length}`);
   const setupDeps = (): SetupDeps => ({
-    tmux, hookPort, hookToken, templates: store.get().kindTemplates,
+    tmux, hookPort, hookToken, templates: store.get().kindTemplates, usedNames: () => usedNames(store.get().sessions),
     onCreated: ({ tmuxName, ...meta }) => registry.expectSession(tmuxName, meta),
   });
   actions.extra.new = async ({ req }) => startNew(req, setupDeps());

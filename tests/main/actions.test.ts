@@ -326,3 +326,10 @@ test('owner 10 Dec: the decisions action reuses an open Decisions session', asyn
   await a.handle({ type: 'decisions' });
   expect(start).toHaveBeenCalledTimes(2);
 });
+
+test('reopen never takes a terminal name another session holds or held (owner 10 Dec)', async () => {
+  const { a, tmux, store } = setup({ owned: false, closedAt: 400 });
+  store.update(d => { d.sessions.s1 = { ...d.sessions.s1, tmuxName: 't1' }; d.sessions.other = { tmuxName: 't1' }; });
+  expect(await a.handle({ type: 'reopen', id: 's1' })).toEqual({ ok: true });
+  expect((tmux.newSession.mock.calls[0] as any)[0]).not.toBe('t1');
+});

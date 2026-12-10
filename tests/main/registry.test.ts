@@ -446,3 +446,26 @@ test('a hook reads the new lines at once, not on the next 2-second poll (owner 1
   await new Promise(res => setTimeout(res, 200));
   expect(r.conversation('sess-2').map(l => l.text)).toContain('Fresh words from the session.');
 });
+
+test('a new session bound to a reused terminal name takes it from the old record, which is closed (owner 10 Dec: old cards opened new sessions)', async () => {
+  const { projects, status, store } = setup();
+  const r = new Registry({ tmux: fakeTmux(['fix-tests']), store, projectsDir: projects, statusDir: status, gitInfo: noGit });
+  await r.start(); r.stop();
+  r.ingest({ kind: 'hook', event: 'SessionStart', sessionId: 'new-1', at: Date.now(), payload: { cwd: '/tmp/x', dash_tmux: 'fix-tests' } });
+  expect(store.get().sessions['sess-1'].tmuxName).toBeUndefined();
+  expect(store.get().sessions['sess-1'].closedAt).toBeGreaterThan(0);
+  expect(r.get('sess-1')!.tmuxName).toBeNull();
+  expect(r.get('sess-1')!.owned).toBe(false);
+  expect(store.get().sessions['new-1'].tmuxName).toBe('fix-tests');
+});
+
+test('at start, records sharing one terminal name keep it only on the most recently active (owner 10 Dec)', async () => {
+  const { projects, status, store } = setup();
+  store.update(d => { d.sessions['sess-2'] = { tmuxName: 'fix-tests' }; });
+  const r = new Registry({ tmux: fakeTmux(['fix-tests']), store, projectsDir: projects, statusDir: status, gitInfo: noGit });
+  await r.start(); r.stop();
+  const holders = Object.entries(store.get().sessions).filter(([, m]) => m.tmuxName === 'fix-tests').map(([id]) => id);
+  expect(holders.length).toBe(1);
+  const loser = holders[0] === 'sess-1' ? 'sess-2' : 'sess-1';
+  expect(store.get().sessions[loser].closedAt).toBeGreaterThan(0);
+});

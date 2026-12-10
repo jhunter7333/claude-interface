@@ -1,4 +1,5 @@
 import { buildTestPrompt, parseTestStatus, readProgress } from './testing';
+import { staleHolders } from './tmuxNames';
 import { markOf, sinceText, type SeenMark } from '../shared/since';
 import { forecast, perSession } from './forecast';
 import type { QueueView } from './queues';
@@ -89,6 +90,10 @@ export class Registry extends EventEmitter {
       }
     }
     for (const p of files) await this.load(p);
+    // Records that already share a terminal name: the most recently active keeps it (owner 10 Dec).
+    const meta = this.deps.store.get().sessions;
+    const stale = staleHolders(Object.entries(meta).map(([id, m]) => ({ id, tmuxName: m.tmuxName, lastEventAt: this.sessions.get(id)?.lastEventAt ?? 0 })));
+    for (const id of stale) this.releaseName(meta[id].tmuxName!, '', [id]);
     await this.syncTmux();
     await this.refreshTasks();
     this.ingest({ kind: 'tick', at: this.now() }); // wake-ups that passed while the app was closed
@@ -391,7 +396,18 @@ export class Registry extends EventEmitter {
     this.emitSoon();
   }
 
+  /** A terminal name has one owner: every other record holding it lets go and is closed, since its terminal now runs
+   *  another session (owner 10 Dec: old cards opened, resumed into and could /exit the new session). */
+  private releaseName(tmuxName: string, keep: string, ids?: string[]): void {
+    const losers = ids ?? Object.entries(this.deps.store.get().sessions).filter(([id, m]) => id !== keep && m.tmuxName === tmuxName).map(([id]) => id);
+    if (!losers.length) return;
+    const at = this.now();
+    this.deps.store.update(d => { for (const id of losers) { const m = d.sessions[id]; if (!m) continue; delete m.tmuxName; m.closedAt = m.closedAt ?? at; } });
+    for (const id of losers) { const s = this.sessions.get(id); if (s) this.sessions.set(id, { ...s, tmuxName: null, owned: false, closedAt: s.closedAt ?? at }); }
+  }
+
   private bind(id: string, tmuxName: string): void {
+    this.releaseName(tmuxName, id);
     const meta = { ...this.pending.get(tmuxName), tmuxName };
     this.pending.delete(tmuxName);
     this.sessions.delete(`pending:${tmuxName}`);
