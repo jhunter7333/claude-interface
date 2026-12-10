@@ -77,7 +77,9 @@ describe('hookCommand', () => {
   });
   test('an old http hook of ours is replaced too', () => {
     const old = { hooks: { Stop: [{ hooks: [{ type: 'http', url: 'http://127.0.0.1:47821/hook', timeout: 2 }] }] } };
-    expect((patchSettings(old, 47821, 'tok') as any).hooks.Stop).toHaveLength(1);
+    const stop = (patchSettings(old, 47821, 'tok') as any).hooks.Stop;
+    expect(stop.filter((m: any) => JSON.stringify(m).includes('/hook'))).toHaveLength(1);
+    expect(stop.some((m: any) => JSON.stringify(m).includes('"http"'))).toBe(false);
   });
 });
 
