@@ -373,7 +373,7 @@ export function Board({ snapshot, initialExpanded, heights = {}, onUi, onNew = (
       {todoOpen && <TodoDrawer todos={todos} now={now} onClose={() => setTodoOpen(false)} onOp={o => void dash()?.todo?.op(o)}
         onSend={t => onSendTodo(t)} />}
       {decOpen && snapshot.decisions && <DecisionsDrawer data={snapshot.decisions} now={now} onClose={() => setDecOpen(false)}
-        onAnswer={(id, a) => void dash()?.decisions?.answer(id, a)}
+        onAnswer={(id, a) => dash()?.decisions?.answer(id, a)}
         onOpenSession={() => { setDecOpen(false); const s = openDecisions(snapshot.sessions); if (s) openFocus(key(s)); else void act({ type: 'decisions' }); }} />}
       {jumping && (
         <Jump sessions={snapshot.sessions} onClose={() => setJumping(false)} onPick={s => {

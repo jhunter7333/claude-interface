@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { DecisionAnswer, DecisionsSnapshot, DecisionView } from '../../shared/types';
 
@@ -20,9 +21,23 @@ const clock = (t: number) => { const d = new Date(t), h = d.getHours(); return `
 const LATE = 24 * 3_600_000;
 export const UNDO_MS = 5000;
 
+/** The line under an item about the session that filed it: closed ones won't act; idle ones get a nudge (owner 10 Dec). */
+export function sessionNote(d: Pick<DecisionView, 'action' | 'askers'>): string {
+  const as = d.askers ?? [];
+  if (!as.length) return '';
+  // A went-ahead item is acted on by the one that did it (the first asker); a skipped one by any asker still open.
+  const acting = d.action === 'went-ahead' ? [as[0]] : as;
+  if (acting.every(a => a.state === 'closed')) return 'session closed — it won\'t act on this';
+  if (acting.some(a => a.state === 'idle') && !acting.some(a => a.state === 'working')) return 'idle — will be nudged';
+  return '';
+}
+/** Went ahead and the session that did it is closed: nothing will undo it. */
+export const closedWentAhead = (d: Pick<DecisionView, 'action' | 'askers'>) => d.action === 'went-ahead' && (d.askers ?? [])[0]?.state === 'closed';
+export const CLOSED_CONFIRM = 'The session that did this is closed; nothing will undo it. Send anyway?';
+
 export interface DecisionsDrawerProps {
   data: DecisionsSnapshot; now?: number;
-  onAnswer: (id: string, a: DecisionAnswer) => void; onOpenSession: () => void; onClose: () => void;
+  onAnswer: (id: string, a: DecisionAnswer) => unknown; onOpenSession: () => void; onClose: () => void;
 }
 interface Pending { id: string; question: string; a: DecisionAnswer; timer: ReturnType<typeof setTimeout> }
 
@@ -35,7 +50,12 @@ export function DecisionsDrawer({ data, now = Date.now(), onAnswer, onOpenSessio
   const hidden = new Set(pending.map(p => p.id));
   const items = data.items.filter(d => !hidden.has(d.id));
   const went = items.filter(d => d.action === 'went-ahead'), skipped = items.filter(d => d.action === 'skipped');
-  const number = (d: DecisionView) => items.indexOf(d) + 1;
+  // Numbered in the order shown: went ahead, then skipped (the phone and `decide list` use the same order).
+  const ordered = [...went, ...skipped];
+  const number = (d: DecisionView) => ordered.indexOf(d) + 1;
+  const [notice, setNotice] = useState('');
+  useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(''), 4000); return () => clearTimeout(t); }, [notice]);
+  const sent = (r: unknown) => { const x = r as { ok?: boolean } | undefined; if (x && x.ok === false) setNotice('Someone answered first.'); };
 
   // Esc folds the open row first; the app leaves Esc alone while one is open (a second Esc closes the drawer).
   useEffect(() => {
@@ -51,7 +71,7 @@ export function DecisionsDrawer({ data, now = Date.now(), onAnswer, onOpenSessio
     const timer = setTimeout(() => {
       held.current = held.current.filter(x => x.id !== d.id);
       setPending(p => p.filter(x => x.id !== d.id));
-      send.current(d.id, a);
+      void Promise.resolve(send.current(d.id, a)).then(sent, () => {});
     }, UNDO_MS);
     const p = { id: d.id, question: d.question, a, timer };
     held.current = [...held.current, p];
@@ -63,21 +83,21 @@ export function DecisionsDrawer({ data, now = Date.now(), onAnswer, onOpenSessio
 
   const row = (d: DecisionView) => {
     const open = openId === d.id, ahead = d.action === 'went-ahead', late = now - d.askedAt > LATE;
-    const rec = splitOption(d.recommend).label;
+    const rec = splitOption(d.recommend).label, note = sessionNote(d);
     return (
-      <>
-        <div class={`ti${open ? ' open' : ''}`} key={d.id} role="button" tabIndex={0} aria-expanded={open}
+      <Fragment key={d.id}>
+        <div class={`ti${open ? ' open' : ''}`} role="button" tabIndex={0} aria-expanded={open}
           onClick={() => setOpenId(open ? null : d.id)} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setOpenId(open ? null : d.id); } }}>
           <span class={`num ${ahead ? 'g' : 's'}`}>{number(d)}</span>
           <div class="body">
             <div class="tx"><span class="q">{d.question}</span><span class="ln">{ahead ? 'Did' : 'Recommends'}: {rec}</span></div>
-            <span class="when">{d.askedBy.join(', ')} · <span class={late ? 'late' : ''}>{age(now, d.askedAt)}</span></span>
+            <span class="when">{d.askedBy.join(', ')} · <span class={late ? 'late' : ''}>{age(now, d.askedAt)}</span>{note && <span class="snote"> · {note}</span>}</span>
           </div>
           {!open && <div class="acts"><button class="ok" onClick={e => { e.stopPropagation(); answer(d, ahead ? { text: 'yes, keep it', rule: d.lasting, undo: false } : { text: rec, rule: d.lasting, undo: false }); }}>{ahead ? 'Keep' : 'Accept'}</button></div>}
           <span class="fold">{open ? '▾' : '▸'}</span>
         </div>
         {open && <Details d={d} onAnswer={a => answer(d, a)} />}
-      </>
+      </Fragment>
     );
   };
 
@@ -99,6 +119,7 @@ export function DecisionsDrawer({ data, now = Date.now(), onAnswer, onOpenSessio
           {data.answeredToday.count > 0 && <section><button class="done" disabled><span class="fold">▸</span><span class="lbl">Answered today · {data.answeredToday.count}{data.answeredToday.rules ? ` · ${data.answeredToday.rules} became rules` : ''}</span></button></section>}
           <p class="foot-note">Questions that stop a session show on its card instead.</p>
         </div>
+        {notice && <div class="undo" role="alert"><span>{notice}</span></div>}
         {last && <div class="undo" role="status"><span>Sent “{last.question.slice(0, 40)}”</span><button class="key" onClick={() => undo(last)}>Undo</button></div>}
       </aside>
     </>
@@ -110,7 +131,12 @@ function Details({ d, onAnswer }: { d: DecisionView; onAnswer: (a: DecisionAnswe
   const [rule, setRule] = useState(d.lasting);
   const [own, setOwn] = useState('');
   const did = recommended(d);
-  const go = (text: string, undo: boolean) => onAnswer({ text, rule, undo });
+  const [ask, setAsk] = useState<{ text: string; undo: boolean } | null>(null);
+  const go = (text: string, undo: boolean) => {
+    // Overruling what a closed session did: nothing will undo it, so confirm first.
+    if (undo && closedWentAhead(d)) { setAsk({ text, undo }); return; }
+    onAnswer({ text, rule, undo });
+  };
   const sendOwn = () => { if (own.trim()) go(own.trim(), false); };
   return (
     <div class="dx">
@@ -118,7 +144,7 @@ function Details({ d, onAnswer }: { d: DecisionView; onAnswer: (a: DecisionAnswe
       {d.options.length > 0 && <div class="ch">{d.options.map((o, i) => {
         const { label, cost } = splitOption(o);
         const tag = i === did ? (ahead ? 'did this' : 'recommended') : '';
-        return <button class={ahead && i === did ? 'did' : ''} key={o} onClick={() => go(label, ahead && i !== did)}>
+        return <button class={ahead && i === did ? 'did' : ''} key={o} onClick={() => go(label, ahead && did >= 0 && i !== did)}>
           <i /><span>{label}{cost && <small>{cost}</small>}</span>{tag && <em>{tag}</em>}
         </button>;
       })}</div>}
@@ -127,6 +153,7 @@ function Details({ d, onAnswer }: { d: DecisionView; onAnswer: (a: DecisionAnswe
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendOwn(); } }} />
         <button class="key" onClick={sendOwn}>Send</button>
       </div>
+      {ask && <div class="confirm" role="alert"><span>{CLOSED_CONFIRM}</span><button class="ok" onClick={() => onAnswer({ text: ask.text, rule, undo: ask.undo })}>Send anyway</button><button onClick={() => setAsk(null)}>Cancel</button></div>}
       <div class="foot">
         {ahead && <><button class="ok" onClick={() => go('yes, keep it', false)}>Keep</button><button onClick={() => go('undo it', true)}>Undo</button></>}
         <button class="rule" aria-pressed={rule} onClick={() => setRule(r => !r)}><span class={`tick${rule ? ' on' : ''}`} />Make it a rule</button>
@@ -134,6 +161,7 @@ function Details({ d, onAnswer }: { d: DecisionView; onAnswer: (a: DecisionAnswe
       <dl class="kv">
         {d.undo && <><dt>{ahead ? 'To undo' : 'Skipped'}</dt><dd>{d.undo}</dd></>}
         <dt>Asked by</dt><dd>{[d.askedBy.join(', '), d.repo, clock(d.askedAt)].filter(Boolean).join(' · ')}</dd>
+        {sessionNote(d) && <><dt>Session</dt><dd>{sessionNote(d)}</dd></>}
       </dl>
     </div>
   );

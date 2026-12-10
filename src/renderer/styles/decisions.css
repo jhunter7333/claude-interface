@@ -59,3 +59,8 @@ aside.dec .done .fold { line-height:10px; }
 aside.dec .foot-note { padding:12px 14px; font-size:11.5px; line-height:1.5; color:var(--dim2); }
 aside.dec .kv dd { font:11.5px/17px "Helvetica Neue",Helvetica,Arial,sans-serif; color:#a8a8a8; }
 aside.dec .fold { font-size:11px; }
+aside.dec .when .snote { color:var(--dim); }
+aside.dec .confirm { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:11.5px; color:#cfcfcf; }
+aside.dec .confirm span { flex:1 1 100%; }
+aside.dec .confirm button { background:#151515; border:1px solid #333; color:#ccc; font:10.5px "SF Mono",Menlo,monospace; padding:4px 10px; }
+aside.dec .confirm .ok { color:var(--o); border-color:#5a2f18; }

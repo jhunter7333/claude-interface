@@ -163,3 +163,58 @@ test('owner 10 Dec: Talk them through opens the Decisions session', () => {
   fireEvent.click(getByText('Talk them through'));
   expect(onOpenSession).toHaveBeenCalledOnce();
 });
+
+test('owner 10 Dec: items are numbered in display order, went ahead then skipped', () => {
+  const { container } = mount([SKIP, v('a'), v('b')]);
+  expect(Array.from(container.querySelectorAll('.num')).map(e => e.textContent)).toEqual(['1', '2', '3']);
+  expect(Array.from(container.querySelectorAll('.q')).map(e => e.textContent)).toEqual(['Question a?', 'Question b?', 'Resync TikTok daily?']);
+});
+
+test('owner 10 Dec: an answer that lost the race shows a short notice', async () => {
+  vi.useFakeTimers();
+  const { container, getByText, findByText } = mount([SKIP], { onAnswer: vi.fn(async () => ({ ok: false, reason: 'gone' })) });
+  fireEvent.click(container.querySelector('.ti')!);
+  fireEvent.click(getByText('Every 2 days'));
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(await findByText('Someone answered first.')).toBeTruthy();
+});
+
+test('owner 10 Dec: the open row is not remounted when the list refreshes', () => {
+  const { container, rerender } = mount([v('a'), v('b')]);
+  fireEvent.click(container.querySelector('.ti')!);
+  const row = container.querySelector('.ti.open')!;
+  rerender(<DecisionsDrawer data={data([v('a'), v('b'), v('c')])} now={NOW + 1000} onAnswer={() => {}} onOpenSession={() => {}} onClose={() => {}} />);
+  expect(container.querySelector('.ti.open')).toBe(row);
+});
+
+test('owner 10 Dec: items show whether the asking session is closed or idle', () => {
+  const closed = v('a', { askers: [{ name: 'Partners ticks', state: 'closed' }] });
+  const idle = v('b', { askers: [{ name: 'Partners ticks', state: 'idle' }] });
+  const live = v('c', { askers: [{ name: 'Partners ticks', state: 'working' }] });
+  const { container } = mount([closed, idle, live]);
+  const t = Array.from(container.querySelectorAll('.when')).map(e => e.textContent ?? '');
+  expect(t[0]).toContain("session closed — it won't act on this");
+  expect(t[1]).toContain('idle — will be nudged');
+  expect(t[2]).not.toMatch(/closed|nudged/);
+});
+
+test('owner 10 Dec: undoing a went-ahead item whose session is closed asks first', () => {
+  vi.useFakeTimers();
+  const { container, getByText, onAnswer } = mount([v('a', { askers: [{ name: 'Partners ticks', state: 'closed' }] })]);
+  fireEvent.click(container.querySelector('.ti')!);
+  fireEvent.click(getByText('Ticked card'));
+  expect(container.querySelector('.undo')).toBeNull();
+  expect(container.textContent).toContain('The session that did this is closed; nothing will undo it. Send anyway?');
+  fireEvent.click(getByText('Send anyway'));
+  vi.advanceTimersByTime(5000);
+  expect(onAnswer).toHaveBeenCalledWith('a', { text: 'Ticked card', rule: true, undo: true });
+});
+
+test('owner 10 Dec: when the did option is not among the options, picking one is not an undo', () => {
+  vi.useFakeTimers();
+  const { container, getByText, onAnswer } = mount([v('a', { recommend: 'Something else', options: ['Weekly', 'Monthly'] })]);
+  fireEvent.click(container.querySelector('.ti')!);
+  fireEvent.click(getByText('Weekly'));
+  vi.advanceTimersByTime(5000);
+  expect(onAnswer).toHaveBeenCalledWith('a', { text: 'Weekly', rule: true, undo: false });
+});
