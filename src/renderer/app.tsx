@@ -305,7 +305,7 @@ export function Board({ snapshot, initialExpanded, heights = {}, onUi, onNew = (
 
   return (
     <div class={`app${booted ? ' booted' : ''}${darrow ? ' awayon' : ''}`}>
-      <DarrowColumn sessions={snapshot.sessions} queues={snapshot.queues} lock={snapshot.lock} needs={sections.needs} onOpen={s => { setDarrow(false); openFocus(key(s)); }} onAct={act} onDarrow={() => setDarrow(true)} />
+      <DarrowColumn today={todos.filter(t => t.list === 'today')} onTodo={() => setTodoOpen(true)} onTick={t => void dash()?.todo?.op({ op: 'remove', id: t.id })} sessions={snapshot.sessions} queues={snapshot.queues} lock={snapshot.lock} needs={sections.needs} onOpen={s => { setDarrow(false); openFocus(key(s)); }} onAct={act} onDarrow={() => setDarrow(true)} />
       {allOpen && <AllTerminals sessions={snapshot.sessions} onClose={() => setAllOpen(false)} />}
       {/* Darrow's screen is the away screen (owner 8 Dec); the board stays mounted underneath, so nothing on it resets. */}
       {darrow && <AwayScreen sessions={snapshot.sessions} needs={sections.needs} forecast={snapshot.forecast} onClose={() => setDarrow(false)}

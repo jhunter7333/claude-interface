@@ -6,7 +6,7 @@ import { DarrowAsk } from './DarrowAsk';
 import { useDarrow, useMood } from '../darrow';
 import { useEnter } from '../slide';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Action, LockState, Session } from '../../shared/types';
+import type { Action, LockState, Session, Todo } from '../../shared/types';
 import type { QueueView } from '../../main/queues';
 import { QueuePanel } from './QueuePanel';
 import { createOrb } from '../orb.js';
@@ -68,7 +68,7 @@ export function askText(s: Session): string {
   return q.replace(/\*\*|`/g, '');
 }
 
-export function DarrowColumn({ sessions, needs = [], onOpen = () => {}, onAct = () => {}, onDarrow = () => {}, screen = false, queues, lock }: { sessions: Session[]; needs?: Session[]; queues?: QueueView[]; lock?: LockState; onOpen?: (s: Session) => void; onAct?: (a: Action) => unknown; onDarrow?: () => void; /** Darrow's screen is open: list the sessions */ screen?: boolean }) {
+export function DarrowColumn({ sessions, needs = [], onOpen = () => {}, onAct = () => {}, onDarrow = () => {}, screen = false, queues, lock, today, onTodo, onTick }: { /** Today's 3 at the foot of the column (owner 10 Dec) */ today?: Todo[]; onTodo?: () => void; onTick?: (t: Todo) => void; sessions: Session[]; needs?: Session[]; queues?: QueueView[]; lock?: LockState; onOpen?: (s: Session) => void; onAct?: (a: Action) => unknown; onDarrow?: () => void; /** Darrow's screen is open: list the sessions */ screen?: boolean }) {
   const d = useDarrow();
   const mood = useMood();
   const orb = useRef<ReturnType<typeof createOrb> | null>(null);
@@ -107,8 +107,26 @@ export function DarrowColumn({ sessions, needs = [], onOpen = () => {}, onAct = 
       </div>
       {/* Queues (owner 10 Dec): in place of Lately, which went unused. */}
       <QueuePanel queues={queues} lock={lock} sessions={sessions} onOpen={onOpen} onAct={onAct} />
+      {today && <TodayPanel today={today} onTodo={onTodo} onTick={onTick} />}
       </>}
     </aside>
+  );
+}
+
+/** Today's 3 (owner 10 Dec): pinned to the bottom-left corner, below Queues. Tick removes; a click opens the To do drawer. */
+function TodayPanel({ today, onTodo = () => {}, onTick = () => {} }: { today: Todo[]; onTodo?: () => void; onTick?: (t: Todo) => void }) {
+  return (
+    <div class="today3">
+      <div class="nh"><span class="lbl o">Today's 3</span><span class="sp" /><button class="more" onClick={onTodo}><kbd>T</kbd>To do ›</button></div>
+      {today.length
+        ? today.slice(0, 3).map((t, i) => (
+            <div class="t3" key={t.id}>
+              <span class="num">{i + 1}</span>
+              <button class="tick" title="Done: removes it" onClick={() => onTick(t)} />
+              <button class="tx" title={t.text} onClick={onTodo}>{t.text.split('\n')[0]}</button>
+            </div>))
+        : <button class="none" onClick={onTodo}>Nothing for today yet. Press T to add one.</button>}
+    </div>
   );
 }
 

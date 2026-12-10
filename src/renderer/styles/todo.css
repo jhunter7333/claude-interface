@@ -61,3 +61,15 @@ aside.todo .empty { color:#555; font-size:12px; padding:4px 2px; }
 .cap kbd { font:9.5px "SF Mono",Menlo,monospace; color:var(--dim2); border:1px solid #333; padding:0 3px; margin-left:4px; }
 .cap .sp { flex:1; }
 .cap .hint { font:10px "SF Mono",Menlo,monospace; color:#555; } .cap .ok { font:10.5px "SF Mono",Menlo,monospace; color:var(--g); }
+
+/* Today's 3 in the bottom-left corner (owner 10 Dec): under Queues, held to the bottom of the column. */
+.bayc .today3 { flex:none; margin-top:auto; border-top:1px solid var(--ln); padding:11px 14px 13px; display:flex; flex-direction:column; gap:6px; background:#0d0a08; }
+.today3 .nh { display:flex; align-items:center; gap:8px; margin-bottom:2px; } .today3 .nh .sp { flex:1; } .today3 .lbl.o { color:var(--o); }
+.today3 .more { background:none; border:0; padding:0; font:10px "SF Mono",Menlo,monospace; color:var(--dim2); display:inline-flex; gap:6px; align-items:center; }
+.today3 .more:hover { color:#ddd; } .today3 .more kbd { font:9.5px "SF Mono",Menlo,monospace; border:1px solid #333; padding:0 4px; color:var(--dim2); }
+.today3 .t3 { display:flex; align-items:center; gap:9px; padding:7px 9px; background:#1a110c; border:1px solid #3a1d10; }
+.today3 .num { flex:none; width:10px; font:700 12px "SF Mono",Menlo,monospace; color:var(--o); }
+.today3 .tick { flex:none; width:12px; height:12px; padding:0; background:none; border:1px solid #5a5a5a; } .today3 .tick:hover { border-color:var(--g); background:#13210f; }
+.today3 .tx { flex:1; min-width:0; text-align:left; background:none; border:0; padding:0; color:#eee; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.today3 .tx:hover { color:#fff; text-decoration:underline; text-decoration-color:#555; }
+.today3 .none { background:none; border:0; padding:2px 0; text-align:left; font-size:12px; color:#555; } .today3 .none:hover { color:#888; }
