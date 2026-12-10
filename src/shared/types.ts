@@ -106,6 +106,7 @@ export interface AppData { /** A lock folder other tools also take for heavy run
   /** Weekly usage % samples, last 24 h, for the forecast (8 Dec). */ usage?: { at: number; pct: number }[];
   /** Each card when the owner last opened or closed it (8 Dec). */ seen?: Record<string, SeenMark>;
   /** Mac and phone alerts (owner 10 Dec). Default: needs. */ alerts?: AlertLevel;
+  /** Morning digest (owner 10 Dec): "HH:MM" local or "off"; default 08:00. */ digestAt?: string; /** Local day (YYYY-MM-DD) of the last digest, so it never goes twice a day. */ lastDigestDate?: string; lastDigestAt?: number;
   /** Paired phones and the push keys (owner 10 Dec). Never logged or shown. */ phone?: { vapid?: { publicKey: string; privateKey: string }; devices: { id: string; name: string; hash: string; at: number; sub?: { endpoint: string; keys: { p256dh: string; auth: string } } | null }[]; host?: string } }
 /** Off, needs you only, or everything (finished too). */
 export type AlertLevel = 'off' | 'needs' | 'all';

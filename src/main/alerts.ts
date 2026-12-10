@@ -5,12 +5,12 @@ import type { AlertLevel, Forecast, Session } from '../shared/types';
 import { displayName, withRealNames } from '../shared/names';
 import { isFinished, stoppedShort, stoppedWhy, yourTurn } from '../renderer/status';
 
-export type AlertKind = 'ask' | 'stall' | 'stopped' | 'turn' | 'finished' | 'usage';
+export type AlertKind = 'ask' | 'stall' | 'stopped' | 'turn' | 'finished' | 'usage' | 'digest';
 export type { AlertLevel };
 export interface Alert { id: string; kind: AlertKind; /** The card's name. */ title: string; /** What happened, in plain words. */ body: string; /** No sound. */ quiet: boolean }
 
 /** What a session needs from you right now, if anything; the first that applies. */
-export function momentOf(s: Session): Exclude<AlertKind, 'usage'> | null {
+export function momentOf(s: Session): Exclude<AlertKind, 'usage' | 'digest'> | null {
   if (s.closedAt || s.ended) return null;
   if (s.state === 'ask') return 'ask';
   if (s.state === 'stall') return 'stall';
@@ -23,7 +23,7 @@ export function momentOf(s: Session): Exclude<AlertKind, 'usage'> | null {
 const plain = (t: string) => t.replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim();
 const clip = (t: string, n = 140) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
 
-function bodyOf(s: Session, kind: Exclude<AlertKind, 'usage'>, now: number): string {
+function bodyOf(s: Session, kind: Exclude<AlertKind, 'usage' | 'digest'>, now: number): string {
   switch (kind) {
     case 'ask': {
       const q = plain(s.questions[0]?.text || s.choice?.questions[0]?.question || '');

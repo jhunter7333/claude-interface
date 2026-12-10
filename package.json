@@ -11,7 +11,10 @@
     "test": "vitest run",
     "rebuild": "electron-rebuild -f -w node-pty",
     "postinstall": "electron-rebuild -f -w node-pty",
-    "dist": "electron-vite build && electron-builder --mac --dir && codesign --force --deep --sign - \"dist/mac-arm64/Claude Interface.app\""
+    "dev:safe": "DASH_DEV=1 electron-vite dev",
+    "dist": "electron-vite build && electron-builder --mac --dir -c.directories.output=dist-next && codesign --force --deep --sign - \"dist-next/mac-arm64/Claude Interface.app\"",
+    "swap": "bash tools/swap.sh",
+    "install-login": "bash tools/launchagent/install.sh"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",

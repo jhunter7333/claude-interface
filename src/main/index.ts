@@ -1,6 +1,6 @@
 import { fitFactor, isSmall, nextZoom } from './fit';
 import { appendFile, chmod, readFile, writeFile } from 'node:fs/promises';
-import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, Notification, powerSaveBlocker, screen } from 'electron';
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, Notification, powerMonitor, powerSaveBlocker, screen } from 'electron';
 import { AlertWatcher, type Alert } from './alerts';
 import webpush from 'web-push';
 import { Phones } from './phone/devices';
@@ -12,6 +12,8 @@ import { AwayEngine } from './awayEngine';
 import { readFileSync } from 'node:fs';
 import { ghosttyUsesBackquote } from '../shared/ghostty';
 import { fixPath, devRendererUrl } from './env';
+import { devPlan } from './devMode';
+import { buildDigest, digestDue, dayOf } from './digest';
 
 fixPath();
 import { homedir, tmpdir } from 'node:os';
@@ -37,8 +39,17 @@ import { setupDarrow } from './darrow';
 import { setupAccount } from './account';
 import { countTasks, saveSetup, startNew, startSetup, supportRequest, type SetupDeps } from './setups';
 
+// The dev copy (DASH_DEV=1) is fully separate from the live app: see devMode.ts. The data folder must change before anything reads it.
+const plan = devPlan(process.env);
+if (plan.dev) app.setPath('userData', plan.userData(app.getPath('userData')));
+// One copy per data folder: a second launch just brings the first window forward. (app.quit() exits 0, so launchd's
+// KeepAlive { SuccessfulExit = false } relaunches only after a crash, never after a normal Quit.)
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) app.exit(0);
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+
 const HOME = homedir();
-const tmux = new Tmux('dash');
+const tmux = new Tmux(plan.tmuxServer);
 const store = new Store(join(app.getPath('userData')));
 /** One lean Haiku call (spec §15): no user settings (so no hooks), no MCP, no tools, not saved as a session. */
 const runHaiku = (prompt: string) => new Promise<string>((ok, fail) => {
@@ -53,7 +64,7 @@ const runHaiku = (prompt: string) => new Promise<string>((ok, fail) => {
 const summarizerRef: { current: Summarizer | null } = { current: null };
 let darrow: { stop(): void } | null = null;
 const registry = new Registry({ tmux, store, projectsDir: join(HOME, '.claude/projects'), statusDir: join(HOME, '.claude/dash/status'), liveDir: join(HOME, '.claude/sessions'), tasksDir: join(HOME, '.claude/tasks'), askTest: prompt => runHaiku(prompt) });
-const pty = new PtyHub(ptySpawn, 'dash');
+const pty = new PtyHub(ptySpawn, plan.tmuxServer);
 let hookPort = 0;
 let actions: Actions;
 let away: AwayEngine | null = null;
@@ -79,10 +90,11 @@ function createWindow(): BrowserWindow {
   const saved = store.get().window;
   const onScreen = saved && screen.getAllDisplays().some(d => saved.x < d.workArea.x + d.workArea.width && saved.x + saved.width > d.workArea.x && saved.y < d.workArea.y + d.workArea.height && saved.y + saved.height > d.workArea.y);
   const w = new BrowserWindow({
-    ...(onScreen ? saved : workArea), backgroundColor: '#0b0b0b', titleBarStyle: 'hiddenInset', show: false,
+    ...(onScreen ? saved : workArea), title: plan.windowTitle, backgroundColor: '#0b0b0b', titleBarStyle: 'hiddenInset', show: false,
     webPreferences: { preload: join(__dirname, '../preload/index.mjs'), contextIsolation: true, sandbox: false },
   });
   w.once('ready-to-show', () => w.show());
+  w.on('page-title-updated', e => e.preventDefault()); // keep "(dev)" in the title
   // The board fits the window (owner 7 Dec): a window smaller than 1600 × 1000 zooms the whole page out. The owner's
   // own ⌘+ ⌘− ⌘0 sits on top of that and is remembered between launches as a zoom level.
   let fit = 1;
@@ -107,6 +119,7 @@ function createWindow(): BrowserWindow {
 }
 
 app.whenReady().then(async () => {
+  if (!gotLock) return;
   // Darrow's orb as the dock icon (owner 7 Dec). The built app takes it from build/icon.icns; the dev run sets it here.
   if (!app.isPackaged && process.platform === 'darwin') app.dock?.setIcon(join(app.getAppPath(), 'build', 'icon.png'));
   if (!store.get().hookToken) store.update(d => { d.hookToken = randomBytes(18).toString('base64url'); });
@@ -115,7 +128,7 @@ app.whenReady().then(async () => {
   const hookLog = process.env.DASH_HOOK_LOG;
   // Shared queues (owner 10 Dec): sessions take turns through `dq`; the keeper answers on this same port under /q/.
   if (!store.get().queueToken) store.update(d => { d.queueToken = randomBytes(18).toString('base64url'); });
-  const HEAVY_LOCK = process.env.DASH_LOCK_DIR ?? store.get().heavyLock ?? join(HOME, '.dash/heavy.lock');
+  const HEAVY_LOCK = process.env.DASH_LOCK_DIR ?? store.get().heavyLock ?? plan.heavyLock(HOME);
   const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch (e: any) { return e?.code === 'EPERM'; } };
   const keeper = new QueueKeeper({
     now: () => Date.now(), alive, who: pid => whoIs(pid, join(HOME, '.claude/sessions')),
@@ -128,6 +141,7 @@ app.whenReady().then(async () => {
   const publishQueues = () => {
     const v = keeper.views();
     registry.setQueues(v);
+    if (!plan.writeQueueFiles) return; // the dev copy never touches the files `dq` reads
     // A read-only copy any session can read (no token in it).
     void writeFile(join(HOME, '.claude/dash-queues.json'), JSON.stringify({ at: new Date().toISOString(), queues: v }, null, 1)).catch(() => {});
   };
@@ -135,10 +149,10 @@ app.whenReady().then(async () => {
   const srv = await startHookServer(e => {
     if (hookLog && e.kind === 'hook') appendFile(hookLog, `${new Date(e.at).toISOString()} ${e.event} ${e.sessionId} ${String((e.payload as any)?.tool_name ?? (e.payload as any)?.notification_type ?? '')} cwd=${String((e.payload as any)?.cwd ?? '')} pid=${String((e.payload as any)?.dash_pid ?? '')}\n`).catch(() => {});
     registry.ingest(e);
-  }, undefined, hookToken, queueRoutes(keeper, store.get().queueToken!));
+  }, plan.hookPort, hookToken, queueRoutes(keeper, store.get().queueToken!));
   hookPort = srv.port;
   // Where `dq` finds the keeper: owner-only file (the token lets a caller join or leave queues, nothing else).
-  void writeFile(join(HOME, '.claude/dash-queue-access.json'), JSON.stringify({ port: srv.port, token: store.get().queueToken, heavyLock: HEAVY_LOCK }), { mode: 0o600 }).then(() => chmod(join(HOME, '.claude/dash-queue-access.json'), 0o600)).catch(() => {});
+  if (plan.writeQueueFiles) void writeFile(join(HOME, '.claude/dash-queue-access.json'), JSON.stringify({ port: srv.port, token: store.get().queueToken, heavyLock: HEAVY_LOCK }), { mode: 0o600 }).then(() => chmod(join(HOME, '.claude/dash-queue-access.json'), 0o600)).catch(() => {});
   // With the trace on, also write the board's sessions every 10 s (ids, names, states; no message text) for state bugs.
   // Each state change also appends one line, so a wrong card can be traced afterwards.
   const lastRow = new Map<string, string>();
@@ -156,7 +170,7 @@ app.whenReady().then(async () => {
   registry.on('snapshot', s => win?.webContents.send('board', s));
   darrow = setupDarrow({ ipc: ipcMain, store, home: HOME, tmp: tmpdir(), claude: runHaiku, snapshot: () => registry.snapshot(),
     onSnapshot: cb => registry.on('snapshot', cb), conversation: async id => registry.conversation(id), send: (c, v) => win?.webContents.send(c, v),
-    quiet: () => !!store.get().away });
+    quiet: () => !!store.get().away, dev: plan.dev });
   // Test lock and queue (owner 7 Dec): every 5 s, one ps and the lock folder.
   const LOCK_DIR = HEAVY_LOCK;
   setInterval(() => void readLock(LOCK_DIR, join(HOME, '.claude/sessions')).then(l => registry.setLock(l)).catch(() => {}), 5000);
@@ -205,8 +219,9 @@ app.whenReady().then(async () => {
   ipcMain.on('term:resize', (_e, id: string, c: number, r: number) => pty.resize(id, c, r));
   ipcMain.on('term:detach', (_e, id: string) => pty.detach(id));
   pty.on('data', (id, d) => win?.webContents.send(`term:data:${id}`, d));
-  ipcMain.handle('install:plan', () => planInstall(hookPort, hookToken));
-  ipcMain.handle('install:apply', async () => applyInstall(await planInstall(hookPort, hookToken)));
+  // The dev copy never installs or edits Claude Code hooks or settings.
+  ipcMain.handle('install:plan', () => (plan.installHooks ? planInstall(hookPort, hookToken) : null));
+  ipcMain.handle('install:apply', async () => (plan.installHooks ? applyInstall(await planInstall(hookPort, hookToken)) : null));
   // Show each session's last saved summary right away (before start's turn-end requests queue fresh ones).
   await registry.start();
   for (const s of registry.snapshot().sessions) { const c = !s.summary && summarizerRef.current?.cached(s.id); if (c) registry.ingest({ kind: 'summary', sessionId: s.id, summary: c, at: Date.now() }); }
@@ -250,7 +265,7 @@ app.whenReady().then(async () => {
   const phones = new Phones({ get: () => store.get().phone ?? { devices: [] }, set: f => store.update(d => { f(d.phone ??= { devices: [] }); }) });
   if (!store.get().phone?.vapid) store.update(d => { (d.phone ??= { devices: [] }).vapid = webpush.generateVAPIDKeys(); });
   const vapid = store.get().phone!.vapid!;
-  void startPhoneServer({ port: Number(process.env.DASH_PHONE_PORT) || 47822, phones, publicKey: vapid.publicKey,
+  void startPhoneServer({ port: plan.phonePort, phones, publicKey: vapid.publicKey,
     status: () => phoneStatus(registry.snapshot(), Date.now()), onHost: h => { if (h && store.get().phone?.host !== h) store.update(d => { d.phone!.host = h; }); } })
     .catch(e => console.warn(`phone listener not started: ${e?.code ?? e}`));
   const push = (sub: { endpoint: string; keys: { p256dh: string; auth: string } }, payload: string) =>
@@ -265,19 +280,34 @@ app.whenReady().then(async () => {
     let mac = 'unsupported';
     if (Notification.isSupported()) {
       try {
-        const n = new Notification({ title: a.title, body: a.body, silent: a.quiet });
+        const n = new Notification({ title: plan.notifyTitle(a.title), body: a.body, silent: a.quiet });
         shown.add(n);
-        n.on('click', () => { shown.delete(n); if (!win) return; win.show(); win.focus(); if (a.id !== 'usage') win.webContents.send('open', a.id); });
+        n.on('click', () => { shown.delete(n); if (!win) return; win.show(); win.focus(); if (a.id !== 'usage' && a.id !== 'digest') win.webContents.send('open', a.id); });
         n.on('close', () => shown.delete(n));
         n.on('failed', (_e, err) => note(`mac failed ${a.kind} ${a.id.slice(0, 8)}: ${String(err).slice(0, 120)}`));
         n.show(); mac = 'shown';
       } catch (e) { mac = `error ${String((e as Error)?.message ?? e).slice(0, 80)}`; }
     }
-    const p = await pushAll(phones, a, push);
+    const p = plan.pushPhones ? await pushAll(phones, a, push) : { sent: 0, failed: [] as string[] };
     note(`${a.kind} ${a.id.slice(0, 8)} mac=${mac} phone=${p.sent} sent${p.failed.length ? ` failed=${p.failed.join(',')}` : ''}`);
   };
   registry.on('snapshot', (b: BoardSnapshot) => { for (const a of watcher.step(b, Date.now())) void deliver(a); });
   ipcMain.handle('alerts:test', async () => { await deliver({ id: 'test', kind: 'turn', title: 'Claude Interface', body: 'Test alert from the Mac', quiet: false }); });
+  // Morning digest (owner 10 Dec): once a day at `digestAt` (default 08:00, "off" to stop); a Mac asleep then sends at the
+  // first check after waking, the same day. Checked every minute and on wake. The dev copy only shows a local notification.
+  ipcMain.handle('digest:get', () => store.get().digestAt ?? '08:00');
+  ipcMain.handle('digest:set', (_e, v: string) => { const t = String(v).trim(); if (t === 'off' || /^([01]?\d|2[0-3]):[0-5]\d$/.test(t)) store.update(d => { d.digestAt = t; }); });
+  const digestCheck = () => {
+    const now = Date.now(), d = store.get();
+    if (!digestDue({ now, at: d.digestAt, lastDigestDate: d.lastDigestDate })) return;
+    const b = registry.snapshot();
+    const alert = buildDigest({ sessions: b.sessions, queues: keeper.views(), forecast: b.forecast, since: d.lastDigestAt ?? now - 24 * 3_600_000, now });
+    store.update(x => { x.lastDigestDate = dayOf(now); x.lastDigestAt = now; });
+    void deliver(alert);
+  };
+  setInterval(digestCheck, 60_000);
+  powerMonitor.on('resume', () => setTimeout(digestCheck, 15_000));
+  setTimeout(digestCheck, 90_000);
   note(`started; phones with alerts: ${phones.list().filter(d => d.push).length}`);
   const setupDeps = (): SetupDeps => ({
     tmux, hookPort, hookToken, templates: store.get().kindTemplates,

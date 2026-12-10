@@ -17,6 +17,8 @@ interface Deps {
   send: (channel: string, v: unknown) => void;
   /** No spoken alerts while the owner is away (8 Dec): nobody is there, or they are asleep. */
   quiet?: () => boolean;
+  /** The dev copy never claims the live app's running marker (10 Dec). */
+  dev?: boolean;
 }
 
 const run = (file: string, args: string[]) => new Promise<void>(ok => execFile(file, args, () => ok()));
@@ -26,7 +28,7 @@ export function setupDarrow(d: Deps): { stop(): void } {
   const muteFile = join(d.home, '.claude', 'orb.muted');
   // While this file exists, speak-on-stop.sh stays quiet: the app speaks instead (spec 9, owner 6 Dec).
   const runningFile = join(d.home, '.claude', 'dashboard.running');
-  try { writeFileSync(runningFile, String(process.pid)); } catch { /* the hook just keeps speaking */ }
+  if (!d.dev) try { writeFileSync(runningFile, String(process.pid)); } catch { /* the hook just keeps speaking */ }
   // Read at the moment of use only; never logged, shown or copied.
   const keys = () => { try { return parseKeys(readFileSync(envFile, 'utf8')); } catch { return {}; } };
   const model = (): Model => d.store.get().darrow?.model ?? 'claude';

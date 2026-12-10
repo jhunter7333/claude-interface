@@ -33,15 +33,14 @@ This repo is the Claude Interface: the Mac app the owner uses to run and watch m
 - **Check the types** with `npx tsc --noEmit -p .`.
 - **Look before saying it's done** whenever you change what the window shows: check it in the real app, or take a screenshot.
 
-**To put a change live:**
-1. Build with `npm run dist`.
-2. Quit the running app by its pid: `pgrep -x "Claude Interface"`, then `kill <pid>`.
-   - Never `pkill` by pattern.
-   - Sessions survive a restart because they live in tmux, including this one.
-3. Start the new build: `open "dist/mac-arm64/Claude Interface.app"`.
-4. Check that exactly one copy is running and holds port 47821: `lsof -nP -iTCP:47821 -sTCP:LISTEN`.
+**To put a change live:** `npm run dist`, then `npm run swap`.
+- `npm run dist` builds into `dist-next/` only; it never touches the running app in `dist/`.
+- `npm run swap` waits until `dq status` shows no holds or waiters, moves `dist-next` into `dist`, restarts the app (through launchd if `com.claudeinterface.app` is loaded, otherwise by pid and `open`), checks that exactly one copy runs and holds port 47821, and puts the old build back if not. Sessions survive a restart because they live in tmux, including this one.
+- Never `pkill` by pattern, and never write into `dist/` by hand.
+- To try UI changes without touching the live app: `npm run dev:safe`. It is a separate copy (`DASH_DEV=1`): its own data folder, tmux server `dash-dev`, no Claude Code hooks, no `dq` files, no phone pushes, "DEV · " notifications.
+- `npm run install-login` writes the LaunchAgent (start at login, relaunch after a crash) but does not load it; it prints the `launchctl bootstrap` command.
 
-**Commit to `main` with a short message once tests pass.** The repo has no remote, so there is nothing to push.
+**Commit to `main` with a short message once tests pass.** The repo has a private GitHub remote (`origin`); do not push unless the owner asks.
 
 ## Design rules (owner's)
 

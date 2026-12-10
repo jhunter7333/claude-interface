@@ -14,3 +14,9 @@ test('the built app never loads the dev server address, even when it inherits on
   expect(devRendererUrl(false, { ELECTRON_RENDERER_URL: 'http://localhost:5173' })).toBe('http://localhost:5173');
   expect(devRendererUrl(false, {})).toBeNull();
 });
+
+test('owner 10 Dec: a launchd start (bare PATH, no login shell answer) still finds homebrew and the local installs', () => {
+  const p = mergePath('/usr/bin:/bin:/usr/sbin:/sbin', null, '/Users/x').split(':');
+  expect(p.slice(0, 5)).toEqual(['/opt/homebrew/bin', '/usr/local/bin', '/Users/x/.local/bin', '/Users/x/.claude/local', '/Users/x/.npm-global/bin']);
+  expect(p).toEqual(expect.arrayContaining(['/usr/bin', '/bin', '/usr/sbin', '/sbin']));
+});
