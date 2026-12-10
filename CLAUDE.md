@@ -15,10 +15,12 @@ This repo is the Claude Interface: the Mac app the owner uses to run and watch m
   - `brain.ts` and `darrow.ts`: Darrow, the voice and the left column.
   - `away.ts`, `awayEngine.ts` and `report.ts`: away mode and the I'm-back report.
   - `tmux.ts` and `pty.ts`: the terminals. Sessions run in tmux on its own server, `tmux -L dash`.
+  - `decisions.ts`: reads the decisions pile (`~/.claude/decisions/{open,answered}/`) and writes the app's and the phone's answers. `bin/decide.cjs` is the command sessions use to file, check and answer questions, and `decide deliver` is the hook that hands each answer to the session that asked.
 - `src/renderer/`: the window.
   - `app.tsx`: the board.
   - `components/Card.tsx` and `Parts.tsx`: the session cards.
   - `components/TopBar.tsx`, `DarrowColumn.tsx`, `Orbit.tsx` and `AwayScreen.tsx`.
+  - `components/DecisionsDrawer.tsx`: the Decisions drawer (the `D` key), laid out like the To do drawer.
   - `status.ts`: how a card reads its state.
   - `styles/*.css`.
 - `src/shared/`: types, and `names.ts`. `displayName()` is the one name shown for a session everywhere.
