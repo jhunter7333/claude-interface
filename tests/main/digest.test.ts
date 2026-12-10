@@ -47,3 +47,13 @@ test('owner 10 Dec: a quiet board still gets a short digest', () => {
   expect(d.title).toBe('Morning · nothing needs you');
   expect(d.body).toBe('Quiet overnight');
 });
+
+test('owner 10 Dec: the digest says how many decisions wait', () => {
+  const base = { sessions: [], queues: [], since: 0, now: at(8) };
+  const d = (open: number, stale: number) => buildDigest({ ...base, decisions: { open, wentAhead: open, skipped: 0, stale, oldestAt: 1 } }).body;
+  expect(d(6, 1)).toContain('Decisions: 6 waiting (1 over a day)');
+  expect(d(3, 0)).toContain('Decisions: 3 waiting');
+  expect(d(3, 0)).not.toContain('over a day');
+  expect(d(0, 0)).not.toContain('Decisions');
+  expect(JSON.stringify(buildDigest({ ...base, decisions: { open: 2, wentAhead: 2, skipped: 0, stale: 0, oldestAt: 1 } }))).not.toMatch(/\/Users\//);
+});

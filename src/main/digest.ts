@@ -1,6 +1,6 @@
 // Morning digest (owner 10 Dec): one short push and Mac notification a day. Only card names and counts go in it, never
 // transcript text or file paths. Pure; index.ts owns the clock and the sending.
-import type { Forecast, Session } from '../shared/types';
+import type { DecisionCounts, Forecast, Session } from '../shared/types';
 import type { QueueView } from './queues';
 import { displayName, withRealNames } from '../shared/names';
 import { isFinished } from '../renderer/status';
@@ -31,7 +31,7 @@ export function digestDue(o: { now: number; at: string | undefined; lastDigestDa
 const list = (names: string[], max = 3) => (names.length > max ? `${names.slice(0, max).join(', ')} and ${names.length - max} more` : names.join(', '));
 const clock = (t: number) => { const d = new Date(t), h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 
-export interface DigestIn { sessions: Session[]; queues: QueueView[]; forecast?: Forecast | null; /** Last digest, or 24 h ago. */ since: number; now: number }
+export interface DigestIn { sessions: Session[]; queues: QueueView[]; forecast?: Forecast | null; /** Questions waiting for the owner (10 Dec). */ decisions?: DecisionCounts; /** Last digest, or 24 h ago. */ since: number; now: number }
 
 export function buildDigest(i: DigestIn): Alert {
   const live = withRealNames(i.sessions).filter(s => !s.closedAt && !s.ended);
@@ -42,6 +42,8 @@ export function buildDigest(i: DigestIn): Alert {
   if (done.length) lines.push(`Finished: ${done.length} (${list(done.map(displayName))})`);
   if (needs.length) lines.push(`Needs you: ${list(needs.map(displayName))}`);
   if (stalled.length) lines.push(`Stalled: ${list(stalled.map(displayName))}`);
+  const dc = i.decisions;
+  if (dc && dc.open > 0) lines.push(`Decisions: ${dc.open} waiting${dc.stale ? ` (${dc.stale} over a day)` : ''}`);
   const holds = i.queues.flatMap(q => q.holders.map(h => `${q.name} ${Math.max(0, Math.round((i.now - h.since) / 60_000))} min`));
   if (holds.length) lines.push(`Queues held: ${holds.slice(0, 4).join(', ')}`);
   const f = i.forecast;

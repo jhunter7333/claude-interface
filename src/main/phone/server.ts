@@ -9,8 +9,10 @@ import { loader, manifest, page, sw, widget } from './page';
 import { ICON_PNG } from './icon';
 
 export interface PhoneServerOpts { port: number; phones: Phones; status: () => unknown; publicKey: string; /** The address the phone uses, seen when it pairs. */ onHost?: (host: string) => void;
+  /** Decisions on the phone (owner 10 Dec): one validated answer at a time; the first answer wins. */ decisions?: { answer(op: PhoneDecisionOp): { ok: true } | { ok: false; reason: 'gone' | 'bad' } };
   /** To do on the phone (owner 10 Dec): today's 3, the inbox and the notes. */ todo?: { get(): { todos: Todo[]; notes: string }; op(o: TodoOp): void; notes(t: string): void } }
 
+export interface PhoneDecisionOp { id: string; text: string; rule: boolean; undo: boolean }
 const MAX_TEXT = 2000, MAX_NOTES = 100_000;
 const isId = (x: unknown): x is string => typeof x === 'string' && /^[\w-]{1,40}$/.test(x);
 const isText = (x: unknown): x is string => typeof x === 'string' && x.trim().length > 0 && x.length <= MAX_TEXT;
@@ -30,6 +32,13 @@ export function phoneTodoOp(b: any): TodoOp | null {
     }
     default: return null;
   }
+}
+
+/** The only answer a phone may send, rebuilt field by field: a decision id (`decide` makes them), the text, and two flags. */
+export function phoneDecisionOp(b: any): PhoneDecisionOp | null {
+  if (!b || typeof b !== 'object') return null;
+  if (typeof b.id !== 'string' || !/^\d{8}-\d{4}-[0-9a-f]{4}$/.test(b.id) || !isText(b.text)) return null;
+  return { id: b.id, text: b.text.trim(), rule: b.rule === true, undo: b.undo === true };
 }
 
 const readBody = (q: IncomingMessage, max = 8192) => new Promise<string>((ok, fail) => {
@@ -65,6 +74,14 @@ export function startPhoneServer(o: PhoneServerOpts): Promise<{ port: number; cl
         if (!o.phones.check(token)) return send(401, 'text/plain', 'pair first');
         if (m === 'POST') { const op = phoneTodoOp(json(await readBody(q))); if (!op) return send(400, 'text/plain', 'bad'); o.todo.op(op); }
         return send(200, 'application/json', JSON.stringify(o.todo.get()));
+      }
+      if (path === '/decision' && o.decisions) {
+        if (m !== 'POST') return send(405, 'text/plain');
+        if (!o.phones.check(token)) return send(401, 'text/plain', 'pair first');
+        const op = phoneDecisionOp(json(await readBody(q)));
+        if (!op) return send(400, 'text/plain', 'bad');
+        const r = o.decisions.answer(op);
+        return r.ok ? send(200, 'application/json', '{"ok":true}') : send(r.reason === 'gone' ? 409 : 400, 'text/plain', r.reason === 'gone' ? 'already answered' : 'bad');
       }
       if (path === '/notes' && o.todo) {
         if (m !== 'POST') return send(405, 'text/plain');

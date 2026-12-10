@@ -96,6 +96,37 @@ button{all:unset;display:inline-block;margin:12px 0;padding:10px 14px;border:1px
 .td .empty{margin:2px 2px 6px}
 .undo{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1e1e1e;border:1px solid #3a3a3a;padding:11px 12px;font:12px ui-monospace,Menlo,monospace;color:#ddd;z-index:5}
 .undo span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.undo button{all:unset;flex:none;color:var(--o);padding:2px 6px;cursor:pointer}
+/* Decisions tab (owner 10 Dec): the To do tab's rows; a tap folds the row open in place. */
+.tabs i.q{background:#333;color:#ddd}
+.tabs i.q.late{background:var(--o);color:#111}
+.dc .sec.g{color:var(--fin)}
+.dc .n.g{color:var(--fin)} .dc .n.s{color:var(--dim)}
+.dc .t .dm{font:11px/16px ui-monospace,Menlo,monospace;color:var(--dim2);margin-top:3px}
+.dc .t .dm .late{color:var(--o)}
+.dc .fold{flex:none;width:22px;height:22px;text-align:center;color:#8a8a8a;font:12px/22px ui-monospace,Menlo,monospace}
+.dc .dx{padding:0 0 14px 23px;border-bottom:1px solid #1b1b1b}
+.dc .why{font-size:14px;line-height:20px;color:#bdbdbd;margin:0}
+.dc .ops{margin-top:10px}
+.dc .opt{display:flex;gap:10px;align-items:flex-start;width:100%;margin-top:6px;padding:10px 12px;background:#0e0e0e;border:1px solid var(--edge);color:var(--tx)}
+.dc .opt i{flex:none;width:12px;height:12px;margin-top:4px;border-radius:50%;border:1px solid #5a5a5a}
+.dc .opt span{flex:1;min-width:0;font-size:14.5px;line-height:20px}
+.dc .opt small{font-size:12.5px;line-height:18px}
+.dc .opt em{flex:none;font:normal 10px/20px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.dc .opt.did{border-color:#2a4a30;background:#0f1610}
+.dc .opt.did i{border-color:var(--fin);background:var(--fin);box-shadow:inset 0 0 0 2px #0f1610}
+.dc .opt.did em{color:var(--fin)}
+.dc .own{display:flex;gap:8px;align-items:flex-start;margin-top:8px;background:#0e0e0e;border:1px solid #333;padding:10px 12px}
+.dc .own textarea{font-size:15px;line-height:20px;min-height:20px}
+.dc .own button{flex:none;font:11px/20px ui-monospace,Menlo,monospace;color:var(--dim)}
+.dc .acts{padding:10px 0 0;border:0;align-items:center}
+.dc .acts .ok{color:var(--fin);border-color:#2a4a30}
+.dc .acts .rule{margin-left:auto;display:flex;gap:8px;align-items:center;border:0;background:none;padding:8px 0;color:var(--dim)}
+.dc .acts .rule b{width:16px;height:16px;border:1.5px solid var(--fin);background:var(--fin);box-sizing:border-box}
+.dc .acts .rule b.off{background:none}
+.dc .kv{grid-template-columns:76px 1fr;margin-top:12px;padding-top:10px;border-top:1px solid #1d1d1d;font-family:-apple-system,system-ui,sans-serif;font-size:13px;line-height:18px;color:#a8a8a8}
+.dc .kv span:nth-child(odd){font:10px/18px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase}
+.dc .done{display:flex;gap:10px;align-items:center;width:100%;padding:14px 2px;border-bottom:1px solid #1b1b1b;font:10.5px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--dim2)}
+.dc .foot-note{font-size:12.5px;line-height:18px;color:var(--dim2);margin:12px 2px 0}
 </style></head><body>
 <section id="install" hidden><div class="top"><b>Sessions</b></div><p>In Safari, tap Share, then <b>Add to Home Screen</b>. Open Sessions from the Home Screen.</p></section>
 <section id="pair" hidden><div class="top"><b>Sessions</b></div><p>On the Mac, click <b>Add phone</b> next to Alerts in the top bar and type the code here.</p>
@@ -138,7 +169,7 @@ function listView(d) {
     const pct = s.progress && s.progress.total ? Math.round(100 * s.progress.done / s.progress.total) : null;
     return '<a class="card ' + tone + '" href="#s=' + encodeURIComponent(s.id) + '"><div class="hd"><div class="who"><div class="nm">' + esc(s.name) + '</div></div><span class="badge">' + esc(c.badge || s.state) + ' · ' + ago(s.since) + '</span></div>'
       + (line ? '<div class="ln">' + esc(line) + '</div>' : '') + (pct != null ? '<div class="bar"><i style="width:' + pct + '%"></i></div>' : '') + '</a>'; };
-  return '<div class="top"><b>Sessions</b><span>' + clock(d.at) + '</span></div>' + tabs(false)
+  return '<div class="top"><b>Sessions</b><span>' + clock(d.at) + '</span></div>' + tabs('sessions')
     + '<div class="stats"><div class="stat' + (needs.length ? ' o' : '') + '"><b>' + needs.length + '</b><span>Need you</span></div><div class="stat"><b>' + d.sessions.length + '</b><span>Running</span></div>'
     + '<div class="stat"><b>' + (u.weekPct == null ? '—' : Math.round(u.weekPct) + '%') + '</b><span>Week' + (usageLine(u) ? ' · ' + usageLine(u) : '') + '</span></div></div>'
     + (needs.length ? '<div class="sec o">Needs you · ' + needs.length + '</div>' + needs.map(card).join('') : '')
@@ -177,8 +208,10 @@ function detailView(s) {
 
 // To do on the phone (owner 10 Dec): today's 3, the inbox and free notes, kept in step with the Mac drawer. Ticking deletes, with Undo.
 const NL = String.fromCharCode(10);
-let addTo = 'inbox', tdOpen = null, tdEdit = null, notesDirty = false, notesTimer = null, undoItem = null, undoTimer = null;
-const tabs = onTodo => '<div class="tabs"><a href="#"' + (onTodo ? '' : ' class="on"') + '>Sessions</a><a href="#todo"' + (onTodo ? ' class="on"' : '') + '>To do' + (todo && todo.todos.length ? '<i>' + todo.todos.length + '</i>' : '') + '</a></div>';
+let decOpen = null, decOwn = '', decRule = {}, decPend = null, decTimer = null, addTo = 'inbox', tdOpen = null, tdEdit = null, notesDirty = false, notesTimer = null, undoItem = null, undoTimer = null;
+const tabs = on => { const dc = data && data.decisions, dn = dc ? data.decisions.open - (decPend ? 1 : 0) : 0;
+  return '<div class="tabs"><a href="#"' + (on === 'sessions' ? ' class="on"' : '') + '>Sessions</a><a href="#todo"' + (on === 'todo' ? ' class="on"' : '') + '>To do' + (todo && todo.todos.length ? '<i>' + todo.todos.length + '</i>' : '') + '</a>'
+    + '<a href="#decisions"' + (on === 'decisions' ? ' class="on"' : '') + '>Decisions' + (dn > 0 ? '<i class="q' + (dc.stale ? ' late' : '') + '">' + dn + '</i>' : '') + '</a></div>'; };
 const lines = t => String(t).split(NL).map((l, i) => { const s = l.trimStart(), sub = l.length - s.length >= 2;
   if (/^[-*•] /.test(s)) return '<span class="pt' + (sub ? ' sub' : '') + '">' + esc(s.slice(2)) + '</span>';
   return s ? '<span class="' + (i ? 'l2' : 'l1') + '">' + esc(l) + '</span>' : ''; }).join('');
@@ -198,7 +231,7 @@ function todoLists() {
 }
 const grow = el => { if (el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; } };
 function todoShell() {
-  return '<div class="top"><b>Sessions</b><span id="tdclock"></span></div>' + '<div id="tdtabs">' + tabs(true) + '</div>'
+  return '<div class="top"><b>Sessions</b><span id="tdclock"></span></div>' + '<div id="tdtabs">' + tabs('todo') + '</div>'
     + '<div class="td"><div class="add"><span class="plus">+</span><textarea id="tdin" rows="1" placeholder="Add an idea or a to-do…"></textarea></div>'
     + '<div class="addto"><button data-to="today">Today</button><button data-to="inbox">Inbox</button><button class="go" id="tdadd">Add</button></div>'
     + '<div id="tdl"></div><div class="sec"><span>Notes</span><em id="nst"></em></div><textarea id="notes" class="notes" placeholder="Anything that isn\\'t a to-do. Start a line with - for dot points."></textarea></div>';
@@ -206,7 +239,7 @@ function todoShell() {
 function drawTodo() {
   if (!$('tdl')) { $('view').innerHTML = todoShell(); grow($('notes')); }
   document.querySelectorAll('[data-to]').forEach(b => b.classList.toggle('on', b.dataset.to === addTo));
-  $('tdtabs').innerHTML = tabs(true);
+  $('tdtabs').innerHTML = tabs('todo');
   if (data) $('tdclock').textContent = clock(data.at);
   if (!todo) { $('tdl').innerHTML = '<div class="empty">Loading…</div>'; return; }
   if (!tdEdit) $('tdl').innerHTML = todoLists();
@@ -226,7 +259,7 @@ function tickItem(id) {
   $('undot').textContent = 'Removed “' + t.text.split(NL)[0].slice(0, 40) + '”'; show('undo', true);
   clearTimeout(undoTimer); undoTimer = setTimeout(() => { show('undo', false); undoItem = null; }, 7000);
 }
-$('undob').onclick = () => { if (undoItem) todoDo({ op: 'restore', todo: undoItem.todo, index: undoItem.index }); undoItem = null; show('undo', false); };
+$('undob').onclick = () => { if (decPend) { decPend = null; clearTimeout(decTimer); show('undo', false); drawDecisions(); return; } if (undoItem) todoDo({ op: 'restore', todo: undoItem.todo, index: undoItem.index }); undoItem = null; show('undo', false); };
 $('view').addEventListener('click', e => {
   const b = e.target.closest('[data-tick],[data-more],[data-move],[data-edit],[data-save],[data-cancel],[data-to],#tdadd'); if (!b) return;
   const d = b.dataset;
@@ -241,13 +274,77 @@ $('view').addEventListener('click', e => {
 });
 $('view').addEventListener('input', e => {
   const t = e.target; if (t.tagName === 'TEXTAREA') grow(t);
+  if (t.id === 'dwn') decOwn = t.value;
   if (t.id !== 'notes') return;
   const dot = notesTyped(t.value, t.selectionStart, e.inputType, e.data); if (dot) { t.value = dot.v; t.setSelectionRange(dot.caret, dot.caret); grow(t); }
   notesDirty = true; $('nst').textContent = 'saving…'; clearTimeout(notesTimer);
   notesTimer = setTimeout(async () => { const v = t.value; try { await todoCall('/notes', { text: v }); if (todo) todo.notes = v; notesDirty = false; $('nst').textContent = 'saved'; } catch { $('nst').textContent = 'not saved'; } }, 700);
 });
+// Decisions on the phone (owner 10 Dec): the pile as the Mac drawer shows it. Tap a row to open it in place; an answer goes
+// out after 5 seconds (Undo until then). The first answer wins: if the Mac or the Decisions session got there first, it says so.
+const decs = () => (data && data.decisions) || { open: 0, stale: 0, items: [], answeredToday: { count: 0, rules: 0 } };
+const dparts = o => { const m = /^(.*?)\\s+\\(([^()]*)\\)$/.exec(String(o).trim()); return m ? { label: m[1], cost: m[2] } : { label: String(o).trim(), cost: '' }; };
+const dage = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 60 ? m + 'm' : m < 2880 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
+function decRow(x, n) {
+  const open = decOpen === x.id, ahead = x.action === 'went-ahead', rec = dparts(x.recommend).label, id = esc(x.id), late = Date.now() - x.askedAt > 86400000;
+  let h = '<div class="ti' + (open ? ' open' : '') + '" data-dopen="' + id + '"><span class="n ' + (ahead ? 'g' : 's') + '">' + n + '</span><div class="t"><span>' + esc(x.question) + '</span><span class="l2">' + (ahead ? 'Did: ' : 'Recommends: ') + esc(rec) + '</span>'
+    + '<span class="dm">' + esc((x.askedBy || []).join(', ')) + ' · ' + (late ? '<span class="late">' + dage(x.askedAt) + '</span>' : dage(x.askedAt)) + '</span></div><button class="fold" aria-label="' + (open ? 'Fold' : 'Open') + '">' + (open ? '▾' : '▸') + '</button></div>';
+  if (!open) return h;
+  const did = (x.options || []).findIndex(o => dparts(o).label.toLowerCase() === rec.toLowerCase()), rule = x.id in decRule ? decRule[x.id] : !!x.lasting;
+  h += '<div class="dx">' + (x.why ? '<p class="why">' + esc(x.why) + '</p>' : '');
+  if (x.options && x.options.length) h += '<div class="ops">' + x.options.map((o, i) => { const p = dparts(o), tag = i === did ? (ahead ? 'did this' : 'recommended') : '';
+    return '<button class="opt' + (ahead && i === did ? ' did' : '') + '" data-dopt="' + i + '" data-id="' + id + '"><i></i><span>' + esc(p.label) + (p.cost ? '<small>' + esc(p.cost) + '</small>' : '') + '</span>' + (tag ? '<em>' + tag + '</em>' : '') + '</button>'; }).join('') + '</div>';
+  h += '<div class="own"><textarea id="dwn" rows="1" placeholder="Or write your own…">' + esc(decOwn) + '</textarea><button data-dsend="1" data-id="' + id + '">Send</button></div>';
+  h += '<div class="acts">' + (ahead ? '<button class="ok" data-dkeep="1" data-id="' + id + '">Keep</button><button data-dundo="1" data-id="' + id + '">Undo</button>' : '')
+    + '<button class="rule" data-drule="1" data-id="' + id + '" aria-pressed="' + rule + '"><b class="' + (rule ? '' : 'off') + '"></b>Make it a rule</button></div>';
+  h += '<div class="kv">' + (x.undo ? '<span>' + (ahead ? 'To undo' : 'Skipped') + '</span><span>' + esc(x.undo) + '</span>' : '') + '<span>Asked by</span><span>' + esc((x.askedBy || []).join(', ') + ' · ' + clock(x.askedAt)) + '</span></div></div>';
+  return h;
+}
+function drawDecisions() {
+  const d = decs(), items = d.items.filter(x => !(decPend && decPend.id === x.id));
+  const went = items.filter(x => x.action === 'went-ahead'), skipped = items.filter(x => x.action === 'skipped');
+  let n = 0; const rows = xs => xs.map(x => decRow(x, ++n)).join(''), at = d.answeredToday;
+  $('view').innerHTML = '<div class="top"><b>Sessions</b><span>' + (data ? clock(data.at) : '') + '</span></div>' + tabs('decisions') + '<div class="td dc">'
+    + (went.length ? '<div class="sec g">Went ahead · ' + went.length + '<em>tap one to open</em></div>' + rows(went) : '')
+    + (skipped.length ? '<div class="sec">Skipped · ' + skipped.length + '<em>waiting on you</em></div>' + rows(skipped) : '')
+    + (items.length ? '' : '<div class="empty">Nothing waiting for you.</div>')
+    + (at.count ? '<div class="done"><span>▸</span>Answered today · ' + at.count + (at.rules ? ' · ' + at.rules + ' became rules' : '') + '</div>' : '')
+    + '<p class="foot-note">Questions that stop a session aren’t listed here. They show on its card in Sessions.</p></div>';
+  $('meta').textContent = data ? 'Updated ' + clock(data.at) : '';
+}
+async function decFlush() {
+  clearTimeout(decTimer); const p = decPend; if (!p) return;
+  decPend = null; show('undo', false);
+  try {
+    const r = await api('/decision', { method: 'POST', body: JSON.stringify(p.body), keepalive: true });
+    if (r.status === 401) return unpair();
+    if (r.status === 409) $('meta').textContent = 'Already answered somewhere else.';
+    else if (!r.ok) throw new Error(String(r.status));
+  } catch { $('meta').textContent = "Couldn't send. Is Tailscale on?"; }
+  load();
+}
+function decAnswer(x, text, undo) {
+  decFlush();
+  decPend = { id: x.id, body: { id: x.id, text, rule: x.id in decRule ? decRule[x.id] : !!x.lasting, undo } };
+  decOpen = null; decOwn = '';
+  $('undot').textContent = 'Sent “' + x.question.slice(0, 40) + '”'; show('undo', true);
+  decTimer = setTimeout(decFlush, 5000);
+  drawDecisions();
+}
+$('view').addEventListener('click', e => {
+  const b = e.target.closest('[data-dopen],[data-dopt],[data-dsend],[data-dkeep],[data-dundo],[data-drule]'); if (!b) return;
+  const d = b.dataset, id = d.id || d.dopen, x = decs().items.find(i => i.id === id); if (!x) return;
+  const ahead = x.action === 'went-ahead', rec = dparts(x.recommend).label.toLowerCase();
+  if (d.dopen) { decOpen = decOpen === id ? null : id; decOwn = ''; drawDecisions(); }
+  else if (d.dopt != null) { const i = Number(d.dopt), p = dparts(x.options[i] || ''); decAnswer(x, p.label, ahead && p.label.toLowerCase() !== rec); }
+  else if (d.dsend) { const v = ($('dwn') || {}).value; if (v && v.trim()) decAnswer(x, v.trim(), false); }
+  else if (d.dkeep) decAnswer(x, 'yes, keep it', false);
+  else if (d.dundo) decAnswer(x, 'undo it', true);
+  else if (d.drule) { decRule[id] = !(id in decRule ? decRule[id] : !!x.lasting); drawDecisions(); }
+});
 async function loadTodo() { try { const r = await api('/todo'); if (r.ok) todo = await r.json(); } catch {} }
 function draw() {
+  if (location.hash === '#decisions') { if (document.activeElement && document.activeElement.id === 'dwn') return; drawDecisions(); return; }
   if (location.hash === '#todo') { drawTodo(); $('meta').textContent = data ? 'Updated ' + clock(data.at) : ''; return; }
   if (!data) return;
   const id = decodeURIComponent((location.hash.match(/s=([^&]*)/) || [])[1] || '');
@@ -277,7 +374,7 @@ $('pairb').onclick = async () => {
 $('allowb').onclick = subscribe;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 addEventListener('hashchange', () => { draw(); scrollTo(0, 0); });
-document.addEventListener('visibilitychange', async () => { if (!document.hidden && await fresh()) load(); });
+document.addEventListener('visibilitychange', async () => { if (document.hidden) { decFlush(); return; } if (await fresh()) load(); });
 setInterval(async () => { if (!document.hidden && await fresh()) load(); }, 30000);
 render();
 </script></body></html>`;
@@ -448,6 +545,8 @@ function build(d, err) {
   const f = line(w);
   const u = usageWords(d.usage); text(f, u.t, mono(9, 'm'), u.warn ? O : DIM2);
   f.addSpacer();
+  const dn = d.decisions && d.decisions.open;
+  if (dn) { text(f, dn + ' DECISION' + (dn === 1 ? '' : 'S'), mono(9, 'm'), d.decisions.stale ? O : DIM); f.addSpacer(10); }
   const more = all.length - shown.length; text(f, more > 0 ? '+' + more + ' MORE' : 'Updated ' + clock(d.at), mono(9, 'm'), DIM2);
   return w;
 }

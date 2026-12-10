@@ -1,7 +1,12 @@
 import { test, expect, afterEach } from 'vitest';
 import { phoneStatus } from '../../src/main/phone/status';
 import { Phones, type PhoneData } from '../../src/main/phone/devices';
-import { startPhoneServer } from '../../src/main/phone/server';
+import { startPhoneServer, phoneDecisionOp } from '../../src/main/phone/server';
+import { answerDecision, readDecisions } from '../../src/main/decisions';
+import { page, widget } from '../../src/main/phone/page';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { pushAll } from '../../src/main/phone/push';
 import type { Session } from '../../src/shared/types';
 import { P2 } from '../renderer/p2';
@@ -18,7 +23,7 @@ test('Phone status (10 Dec): exactly the agreed fields, open sessions only, need
     mk('B', { state: 'ask', askKind: 'question', questions: [{ text: 'Which wording, 1 or 2?', choices: [] }] }),
     mk('C', { closedAt: 1 }),
   ]), 1_000);
-  expect(Object.keys(st).sort()).toEqual(['at', 'sessions', 'usage']);
+  expect(Object.keys(st).sort()).toEqual(['at', 'decisions', 'sessions', 'usage']);
   expect(Object.keys(st.usage).sort()).toEqual(['fiveHourPct', 'resetsAt', 'runsOutAt', 'weekPct']);
   expect(st.usage).toEqual({ weekPct: 36, fiveHourPct: 12, runsOutAt: 5_000, resetsAt: 9_000 });
   expect(st.sessions.map(s => s.id)).toEqual(['B', 'A']);
@@ -149,4 +154,53 @@ test('Phone to do (10 Dec): needs a paired token; only to-do changes are accepte
   expect(notes).toBe('new notes');
   expect((await post('/notes', { text: 7 })).status).toBe(400);
   expect((await go('/todo', { method: 'PUT', headers: { 'x-dash-token': token } })).status).toBe(405);
+});
+
+const dec = (id: string) => ({ id, askedAt: 1_000, topic: 'menus', question: 'Daily or weekly?', recommend: 'Daily', options: ['Daily (cheap)', 'Weekly'], lasting: true, action: 'skipped',
+  askers: [{ sessionId: 's1', cwd: '/Users/secret/Code/Milkcrate', branch: 'main', at: 1 }] });
+
+test('owner 10 Dec: phone status carries the decisions list without paths', () => {
+  const root = mkdtempSync(join(tmpdir(), 'phdec-'));
+  mkdirSync(join(root, 'open'));
+  writeFileSync(join(root, 'open', 'x.json'), JSON.stringify(dec('20261210-1420-ab12')));
+  const decisions = readDecisions(root, { s1: { name: 'Partners ticks', live: true } }, 2_000);
+  const st = phoneStatus({ ...board([mk('A')]), decisions }, 2_000);
+  expect(st.decisions.open).toBe(1);
+  expect(st.decisions.items[0]).toMatchObject({ question: 'Daily or weekly?', askedBy: ['Partners ticks'] });
+  expect(JSON.stringify(st)).not.toMatch(/\/Users\//);
+  expect(phoneStatus(board([mk('A')]), 0).decisions).toMatchObject({ open: 0, stale: 0, items: [] });
+});
+
+test('owner 10 Dec: the phone may only send a well-formed answer', () => {
+  const id = '20261210-1420-ab12';
+  expect(phoneDecisionOp({ id, text: ' yes ', rule: true })).toEqual({ id, text: 'yes', rule: true, undo: false });
+  expect(phoneDecisionOp({ id, text: 'x', undo: true, evil: 1, via: 'session' })).toEqual({ id, text: 'x', rule: false, undo: true });
+  for (const bad of [{ id: '../x', text: 'y' }, { id: 'a', text: 'y' }, { id, text: '' }, { id, text: '  ' }, { id, text: 'x'.repeat(2001) }, { id }, null, 'yes'])
+    expect(phoneDecisionOp(bad)).toBeNull();
+});
+
+test('owner 10 Dec: an answered decision from the phone is refused the second time', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'phdec-'));
+  mkdirSync(join(root, 'open'));
+  const id = '20261210-1420-ab12';
+  writeFileSync(join(root, 'open', `${id}.json`), JSON.stringify(dec(id)));
+  const p = new Phones(mem());
+  const token = p.pair(p.newCode(), 'iPhone')!;
+  const s = await startPhoneServer({ port: 0, phones: p, status: () => phoneStatus(board([mk('A')]), 0), publicKey: 'PUB',
+    decisions: { answer: op => answerDecision(root, op.id, { ...op, via: 'phone' }, 5_000) } });
+  close = s.close;
+  const post = (body: unknown, tok: string | null = token) => fetch(`http://127.0.0.1:${s.port}/decision`, { method: 'POST', headers: tok ? { 'x-dash-token': tok } : {}, body: JSON.stringify(body) });
+  expect((await post({ id, text: 'Daily' }, null)).status).toBe(401);
+  expect((await post({ id: 'bad', text: 'Daily' })).status).toBe(400);
+  expect((await post({ id, text: 'Daily', rule: true })).status).toBe(200);
+  expect((await post({ id, text: 'Weekly' })).status).toBe(409);
+  const done = JSON.parse((await import('node:fs')).readFileSync(join(root, 'answered', `${id}.json`), 'utf8'));
+  expect(done.answer).toMatchObject({ text: 'Daily', via: 'phone', rule: true });
+  expect((await fetch(`http://127.0.0.1:${s.port}/decision`, { headers: { 'x-dash-token': token } })).status).toBe(405);
+});
+
+test('owner 10 Dec: the widget and page show decisions', () => {
+  expect(widget('x.ts.net')).toMatch(/decisions\.open/);
+  expect(page('PUB')).toMatch(/decisions\.open/);
+  expect(page('PUB')).toContain('#decisions');
 });

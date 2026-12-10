@@ -35,7 +35,19 @@ const sessions: Session[] = [
   base('Docs Review', { state: 'idle', turnActive: false, since: now - 120 * m, pushed: true, lastTest: { passed: 128, failed: 0 },
     summary: sum({ about: 'Reviews the docs.', now: 'All done: the docs are checked and the report is written.', finished: { did: ['Docs checked', 'Report written'], left: [], later: [{ t: 'Recheck the links next week', where: '' }] } }) }),
 ];
-const status = phoneStatus({ sessions, limits: { fiveHour: 12, sevenDay: 36 }, forecast: { runsOutAt: now + 9 * 3_600_000, resetsAt: now + 30 * 3_600_000, lasts: false } }, now);
+const h = 3_600_000;
+const dv = (id: string, x: object) => ({ id, topic: 'menus', options: [] as string[], lasting: false, askedBy: ['Partners ticks'], askedAt: now - 3 * h, ...x });
+const decisionItems = [
+  dv('a', { question: 'Brand named only in the bio: ticked or unticked card?', recommend: 'Unticked card', action: 'went-ahead', lasting: true, options: ['Unticked card (Shown, but not confirmed)', 'Ticked card (Shown as a confirmed partner)', 'Leave it out (One fewer partner on the page)'],
+    why: 'About 1 in 20 creator accounts name a brand only in their bio. A ticked card would show it as a confirmed partner.', undo: 'One line, behind the partners switch. Dev only.' }),
+  dv('b', { question: 'Raise the late-lookup cap from 18 s to 20 s?', recommend: '20 s, behind the switch', action: 'went-ahead', askedBy: ['Speed lab'], askedAt: now - 26 * h }),
+  dv('c', { question: 'A festival the business sponsors: unticked card or leave it out?', recommend: 'unticked card', action: 'went-ahead', askedBy: ['Events'], askedAt: now - h }),
+  dv('d', { question: 'Resync TikTok for creators daily instead of every 2 days?', recommend: 'Daily, creators only', action: 'skipped', lasting: true, askedBy: ['Sync cadence'], askedAt: now - 5 * h,
+    options: ['Daily, creators only (+$0.002 a read, about $2 a month)', 'Daily for everyone (About $6 a month)', 'Keep every 2 days (No cost change)'],
+    why: 'Creators post more often than businesses, so a 2-day gap shows videos that are already old.', undo: 'Only the cadence change. The rest went ahead.' }),
+];
+const decisions = { counts: { open: 4, wentAhead: 3, skipped: 1, stale: 1, oldestAt: now - 26 * h }, items: decisionItems as any, answeredToday: { count: 4, rules: 2 } };
+const status = phoneStatus({ sessions, limits: { fiveHour: 12, sevenDay: 36 }, forecast: { runsOutAt: now + 9 * 3_600_000, resetsAt: now + 30 * 3_600_000, lasts: false }, decisions }, now);
 const todo = { notes: 'Launch plan\n• soft start on a Monday\n  • tell the first five by phone\n• renewal is on the 14th\nNames for the email series: Start Here / First Week', todos: [
   { id: 'a', text: 'Finish the release checklist', list: 'today', at: now },
   { id: 'b', text: 'Decide on the corrections report', list: 'today', at: now, sentTo: 'Docs Review', sentAt: now },
@@ -47,11 +59,12 @@ const stub = `<script>Object.defineProperty(navigator,'standalone',{value:true})
 window.fetch=async(u)=>({ok:true,status:200,json:async()=>(String(u).startsWith('/todo')?${JSON.stringify(todo)}:${JSON.stringify(status)}),text:async()=>''});
 if(location.search.includes('edit'))addEventListener('load',()=>setTimeout(()=>{document.querySelector('.ti.inbox .more')?.click();setTimeout(()=>document.querySelector('[data-edit]')?.click(),150);},300));
 if(location.search.includes('open'))addEventListener('load',()=>setTimeout(()=>{document.querySelector('.ti.today .tick')?.click();setTimeout(()=>document.querySelector('.ti.inbox .more')?.click(),200);},300));
+if(location.search.includes('dec'))addEventListener('load',()=>setTimeout(()=>{document.querySelectorAll('.ti[data-dopen]')[Number(location.search.match(/dec(\\d)/)[1])]?.click();},300));
 Object.defineProperty(navigator,'serviceWorker',{value:{register(){},ready:Promise.resolve({pushManager:{getSubscription:async()=>({})}})}});window.Notification={permission:'granted'};</script>`;
 const html = page('K', '').replace('<head>', '<head>' + stub).replace(/\/icon\.png/g, `data:image/png;base64,${Buffer.from(ICON_PNG).toString("base64")}`);
 // Chrome won't size a window under ~500 px, so the page is pinned to 402 px (an iPhone 17's width), then cropped.
 const pinned = html.replace('</head>', '<style>html{width:402px;overflow:hidden}.undo{right:auto;width:374px}</style></head>');
-const views = [['List', '', 1500], ['To do', '#todo', 1500], ['To do menu', '?open#todo', 1500], ['To do edit', '?edit#todo', 1500], ['Working', '#s=App%20Screens', 1800], ['Asking', '#s=Speed%20Audit', 1300]] as const;
+const views = [['List', '', 1500], ['To do', '#todo', 1500], ['To do menu', '?open#todo', 1500], ['To do edit', '?edit#todo', 1500], ['Working', '#s=App%20Screens', 1800], ['Asking', '#s=Speed%20Audit', 1300], ['Decisions', '#decisions', 1300], ['Decisions open', '?dec0#decisions', 1500], ['Decisions skipped', '?dec3#decisions', 1500]] as const;
 const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 writeFileSync(join(out, 'phone.html'), pinned);
 views.forEach(([t, hash, h]) => {
@@ -60,5 +73,5 @@ views.forEach(([t, hash, h]) => {
 });
 writeFileSync(join(out, 'all.html'), `<body style="margin:0;background:#3a3d42;display:flex;gap:24px;padding:24px;align-items:flex-start;font:600 14px -apple-system">`
   + views.map(([t]) => `<div><div style="color:#fff;margin-bottom:8px">${t}</div><div style="width:402px;overflow:hidden"><img src="phone-${t.toLowerCase().replace(/ /g, '-')}.png" style="display:block"></div></div>`).join('') + '</body>');
-execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--window-size=2640,1880', `--screenshot=${join(out, 'phone.png')}`, '--virtual-time-budget=2000', `file://${join(out, 'all.html')}`], { stdio: 'ignore' });
+execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--window-size=3840,1880', `--screenshot=${join(out, 'phone.png')}`, '--virtual-time-budget=2000', `file://${join(out, 'all.html')}`], { stdio: 'ignore' });
 console.log('preview:', join(out, 'phone.png'));

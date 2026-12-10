@@ -321,6 +321,7 @@ app.whenReady().then(async () => {
   const vapid = store.get().phone!.vapid!;
   void startPhoneServer({ port: plan.phonePort, phones, publicKey: vapid.publicKey,
     status: () => phoneStatus(registry.snapshot(), Date.now()),
+    decisions: { answer: op => { const r = answerDecision(DECISIONS, op.id, { ...op, via: 'phone' }, Date.now()); refreshDecisions(); return r; } },
     todo: { get: () => ({ todos: (store.get().todos ?? []).filter(t => t.list !== 'done'), notes: store.get().todoNotes ?? '' }), op: o => { todoOp(o); }, notes: t => setNotes(t) },
     onHost: h => { if (h && store.get().phone?.host !== h) store.update(d => { d.phone!.host = h; }); } })
     .catch(e => console.warn(`phone listener not started: ${e?.code ?? e}`));
@@ -357,7 +358,7 @@ app.whenReady().then(async () => {
     const now = Date.now(), d = store.get();
     if (!digestDue({ now, at: d.digestAt, lastDigestDate: d.lastDigestDate })) return;
     const b = registry.snapshot();
-    const alert = buildDigest({ sessions: b.sessions, queues: keeper.views(), forecast: b.forecast, since: d.lastDigestAt ?? now - 24 * 3_600_000, now });
+    const alert = buildDigest({ sessions: b.sessions, queues: keeper.views(), forecast: b.forecast, decisions: b.decisions?.counts, since: d.lastDigestAt ?? now - 24 * 3_600_000, now });
     store.update(x => { x.lastDigestDate = dayOf(now); x.lastDigestAt = now; });
     void deliver(alert);
   };
