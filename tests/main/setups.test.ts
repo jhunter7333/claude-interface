@@ -276,5 +276,13 @@ test('ledger lines written as "- Task 1/2/17: complete" count every task in them
 
 test('owner 10 Dec: the Decisions template lists, takes shorthand, delivers, records', () => {
   const t = DEFAULT_TEMPLATES.Decisions;
-  for (const re of [/decide list --open --json/, /rules-pending/, /1 yes/, /SendMessage/, /decide answer/, /product-rules\.md/, /undo/, /summary/]) expect(t).toMatch(re);
+  for (const re of [/decide list --open --json/, /rules-pending/, /1 yes/, /decide answer/, /product-rules\.md/, /undo/, /summary/]) expect(t).toMatch(re);
+});
+
+test('owner 10 Dec: the Decisions template never relays or messages sessions', () => {
+  const t = DEFAULT_TEMPLATES.Decisions;
+  expect(t).toMatch(/never message another session/);
+  expect(t).toMatch(/never answer anything that is not in `decide list`/);
+  expect(t).not.toMatch(/ListAgents|--delivered|send it with SendMessage/);
+  expect(t).toMatch(/exactly as `decide list --open` numbers them/);
 });

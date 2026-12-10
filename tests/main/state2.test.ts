@@ -182,6 +182,11 @@ describe('review fixes', () => {
 });
 
 describe('Plan 3 data', () => {
+  test('owner 10 Dec: a message from another session is not the owner writing', () => {
+    const s = run(tr({ t: 'user', text: '<cross-session-message from="x">hi</cross-session-message>', at: T0 }), tr({ t: 'user', text: '<agent-message>hey</agent-message>', at: T0 + 1 }),
+      tr({ t: 'user', text: 'Real prompt', at: T0 + 2 }));
+    expect(s.firstPrompt).toBe('Real prompt');
+  });
   test('first prompt kept; notices and interrupts are not prompts', () => {
     const s = run(tr({ t: 'user', text: '<task-notification><task-id>x</task-id><status>completed</status></task-notification>', at: T0 }),
       tr({ t: 'user', text: 'Build the P9 plan', at: T0 + 1 }), tr({ t: 'user', text: 'and push it', at: T0 + 2 }));

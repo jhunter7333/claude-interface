@@ -105,7 +105,8 @@ const kindOf = (name: string, input: any): 'r' | 'e' | 't' | 'p' | null => {
   return name === 'Read' || name === 'Grep' || name === 'Glob' || name === 'WebFetch' || name === 'WebSearch' ? 'r' : null;
 };
 const TEST_CMD_RE = /\b(composer test|pest|phpunit|vitest|npm (run )?test|pytest|affected-tests|full-suite)\b/;
-const isPrompt = (t: string) => !/^\s*<task-notification>|^\[Request interrupted/.test(t);
+// A message from another session (<cross-session-message>, <agent-message>) is not the owner writing (owner 10 Dec).
+const isPrompt = (t: string) => !/^\s*<task-notification>|^\s*<cross-session-message|^\s*<agent-message|^\[Request interrupted/.test(t);
 
 /** One tool call: what it says about activity, pending work, helpers, tasks and teams. */
 function applyTool(s: Session, tool: { id?: string; name: string; input: unknown }, at: number): Session {

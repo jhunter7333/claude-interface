@@ -23,6 +23,11 @@ describe('prompt and parsing', () => {
     expect(p).toContain('Previous about: Old about');
     expect(p.length).toBeLessThan(9000);
   });
+  test('owner 10 Dec: items a session filed with decide are not for you or needs', () => {
+    const p = buildPrompt(sess({}), '');
+    expect(p).toMatch(/Never an item the session filed with `decide`/);
+    expect(p).toMatch(/Not a question it filed with `decide ask`/);
+  });
   test('parses the CLI envelope, fenced JSON, and rejects garbage (RF 1)', () => {
     expect(parseSummary(ENVELOPE(GOOD))).toMatchObject({ headline: 'Switch kept and made permanent', done: ['Removed the switch', 'Fixed the wrong pair'], source: 'haiku' });
     expect(parseSummary(ENVELOPE('Sure! ```json\n' + GOOD + '\n```'))?.about).toBe('Make press_partner_both permanent and push P9');
