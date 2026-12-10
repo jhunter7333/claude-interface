@@ -11,7 +11,10 @@ import { SUPPORT_NAME } from '../shared/names';
 const run = promisify(execFile);
 
 export const DEFAULT_TEMPLATES: Record<SessionKind, string> = {
-  Planning: "Plan only; don't change code. ",
+  // Owner 10 Dec: the planning kind interviews the owner first, then writes a spec a fresh session builds from.
+  Planning: "Interview me first; don't change code. Ask me about what I want one at a time, in plain words, each question with the answer you'd recommend, "
+    + "until you could write the spec without guessing. Then write the spec to this repo's docs/specs/ folder (what it does, what's out of scope, "
+    + "how we'll know it works, the risks), give me a short summary and stop, so a fresh session can build from it. ",
   'Build from a plan': 'Implement the plan at <planPath>. ',
   'Fix tests': "Find the failing tests and fix them. Run only the failing tests or their files, not the whole suite, unless asked. Fix the code rather than the test, unless the test itself is wrong; say which. ",
   'Overseer + workers': '',

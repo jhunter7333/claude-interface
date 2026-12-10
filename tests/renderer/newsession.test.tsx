@@ -21,6 +21,16 @@ test('Enter starts a session with the typed prompt, chosen project, kind and nam
   expect(p.onStart).toHaveBeenCalledWith({ prompt: 'fix the photo tests', cwd: '/Users/x/Acme Repo', kind: 'Fix tests', name: 'Photo fixer' });
 });
 
+test('owner 10 Dec: the planning button reads "Interview me" and still starts a Planning session', () => {
+  const p = props();
+  render(<NewSession {...p} />);
+  expect(screen.queryByRole('button', { name: /^Planning/ })).toBeNull();
+  fireEvent.input(screen.getByPlaceholderText(/What should it do/), { target: { value: 'partner page filters' } });
+  fireEvent.click(screen.getByRole('button', { name: /Interview me/ }));
+  fireEvent.keyDown(window, { key: 'Enter', metaKey: true });
+  expect(p.onStart).toHaveBeenCalledWith(expect.objectContaining({ kind: 'Planning', prompt: 'partner page filters' }));
+});
+
 test('Escape closes; a saved setup starts by name', () => {
   const p = props();
   render(<NewSession {...p} />);

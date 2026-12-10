@@ -11,7 +11,8 @@ import type { Setup } from '../../src/shared/types';
 const req = (kind: any, extra = {}) => ({ prompt: 'fix it', cwd: '/p', kind, name: 'x', ...extra });
 
 test('claudeCommand prefixes each kind template', () => {
-  expect(claudeCommand(req('Planning'))).toEqual(['claude', "Plan only; don't change code. fix it"]);
+  // Owner 10 Dec: Planning became "Interview me": questions first, then a spec a fresh session builds from.
+  expect(claudeCommand(req('Planning'))[1]).toMatch(/^Interview me first; don't change code\..*one at a time.*recommend.*spec.*docs\/specs\/.*stop.*fix it$/s);
   expect(claudeCommand(req('Build from a plan', { planPath: '/p/plan.md' }))).toEqual(['claude', 'Implement the plan at /p/plan.md. fix it']);
   expect(claudeCommand(req('Fix tests'))[1]).toMatch(/^Find the failing tests.*fix it$/);
   expect(claudeCommand(req('Plain'))).toEqual(['claude', 'fix it']);
@@ -203,7 +204,7 @@ describe('new kinds and options (owner 7 Dec)', () => {
 
   test('Explain first goes before everything else, for any kind', () => {
     const [, text] = claudeCommand(req('Planning', { explainFirst: true }));
-    expect(text).toMatch(/^First explain.*wait.*"go"\. Plan only/s);
+    expect(text).toMatch(/^First explain.*wait.*"go"\. Interview me first/s);
     expect(claudeCommand(req('Plain', { prompt: '', explainFirst: true }))).toHaveLength(2);
   });
 

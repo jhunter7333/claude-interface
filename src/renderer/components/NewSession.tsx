@@ -3,9 +3,11 @@ import type { ModelChoice, NewSessionRequest, SessionKind } from '../../shared/t
 
 const KINDS: [SessionKind, string][] = [
   ['Plain', 'just Claude Code'], ['Review', 'reads and reports, changes nothing'], ['Investigate', 'finds the cause, explains before fixing'],
-  ['Pick up a handoff', 'carries on from a handoff file'], ['Planning', 'talks it through, writes a plan'], ['Build from a plan', 'follows the plan’s tasks'],
+  ['Pick up a handoff', 'carries on from a handoff file'], ['Planning', 'asks you questions, then writes a spec'], ['Build from a plan', 'follows the plan’s tasks'],
   ['Fix tests', 'fixes the failing tests only'], ['Overseer + workers', 'a lead hands work to N workers'],
 ];
+/** Button words where they differ from the kind's saved name (owner 10 Dec: Planning reads "Interview me"; saved setups keep 'Planning'). */
+const LABEL: Partial<Record<SessionKind, string>> = { Planning: 'Interview me' };
 const MODELS: [ModelChoice | null, string][] = [[null, 'Default'], ['fable', 'Fable'], ['opus', 'Opus'], ['sonnet', 'Sonnet']];
 const base = (p: string) => p.split('/').filter(Boolean).pop() ?? p;
 
@@ -77,7 +79,7 @@ export function NewSession(p: NewSessionProps) {
             <button onClick={chooseFolder}>+ folder…</button>
           </div></div>
           <div><div class="lbl">Kind</div><div class="opts kinds">
-            {KINDS.map(([k, hint]) => <button class={k === kind ? 'on' : ''} onClick={() => setKind(k)}>{k}<small>{hint}</small></button>)}
+            {KINDS.map(([k, hint]) => <button class={k === kind ? 'on' : ''} onClick={() => setKind(k)}>{LABEL[k] ?? k}<small>{hint}</small></button>)}
           </div></div>
           {kind === 'Build from a plan' && (
             <div><div class="lbl">Plan to follow</div><div class="plan">
