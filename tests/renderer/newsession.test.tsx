@@ -89,3 +89,11 @@ test('Pick up a handoff needs a handoff file before it can start', async () => {
   fireEvent.keyDown(window, { key: 'Enter', metaKey: true });
   expect(p.onStart).toHaveBeenCalledWith(expect.objectContaining({ kind: 'Pick up a handoff', handoffPath: '/p/HANDOFF.md' }));
 });
+
+test('owner 10 Dec: a Notes button opens To do and Notes beside New session, without closing it', () => {
+  const onNotes = vi.fn(), p = props();
+  render(<NewSession {...p} onNotes={onNotes} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Notes' }));
+  expect(onNotes).toHaveBeenCalledTimes(1);
+  expect(p.onClose).not.toHaveBeenCalled();
+});

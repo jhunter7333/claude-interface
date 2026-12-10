@@ -112,3 +112,11 @@ aside.todo .empty { color:#555; font-size:12px; padding:4px 2px; }
 }
 /* The page dots sit at the bottom of the board (owner 10 Dec): they had kept 31px clear for a strip that is gone. */
 .main > .pager { bottom:0; }
+
+/* To do and Notes beside New session (owner 10 Dec): the drawer stays above the dialog's backdrop and usable;
+   the dialog moves left to sit beside it instead of under it. */
+body.newopen aside.todo { z-index:52; }
+body.newopen .todo-bg { display:none; }
+body.newopen:has(aside.todo) .modal-bg { padding-right:min(480px, 92vw); }
+body.newopen:has(aside.todo) .dlg { width:min(1100px, calc(100vw - min(480px, 92vw) - 48px)); }
+.dlg .nshd { display:flex; align-items:center; gap:10px; } .dlg .nshd h2 { flex:1; }

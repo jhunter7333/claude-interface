@@ -41,6 +41,8 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const refreshUi = () => dash()?.ui().then(setUi) ?? setUi({ expanded: [], heights: {}, setups: [], recentDirs: [] });
   useEffect(() => { refreshUi(); }, []);
+  // To do and Notes stay usable beside New session (owner 10 Dec): the drawer sits above the dialog's backdrop.
+  useEffect(() => { document.body.classList.toggle('newopen', creating); }, [creating]);
   if (!ui) return null;
   const api = dash();
   const run = async (a: Action) => {
@@ -59,7 +61,8 @@ export function App() {
       {creating && api && (
         <NewSession key={prefill?.id ?? prefill?.text ?? 'blank'} initialPrompt={prefill?.text} recentDirs={ui.recentDirs} setups={ui.setups} teams={[...new Set(snapshot.sessions.filter(s => s.group && !s.closedAt).map(s => s.group!))]} countTasks={api.countTasks} pickFile={api.pickFile} pickFolder={api.pickFolder}
           onStart={req => void run({ type: 'new', req })} onStartSetup={name => void run({ type: 'startSetup', name })}
-          onSaveSetup={name => void run({ type: 'saveSetup', name })} onClose={() => { setCreating(false); setPrefill(null); }} />
+          onSaveSetup={name => void run({ type: 'saveSetup', name })} onClose={() => { setCreating(false); setPrefill(null); }}
+          onNotes={() => window.dispatchEvent(new Event('dash:todo-open'))} />
       )}
       {error && <Confirm title="That didn’t work" okLabel="OK" onOk={() => setError(null)} onCancel={() => setError(null)}><p class="dim2">{error}</p></Confirm>}
       {installing && <InstallScreen onDone={() => setInstalling(false)} />}
@@ -73,6 +76,7 @@ export interface BoardProps { snapshot: BoardSnapshot; initialExpanded: string[]
 export function Board({ snapshot, initialExpanded, heights = {}, onUi, onNew = () => {}, loadConversation, roomyMax = 0, onSendTodo = () => {} }: BoardProps) {
   // To do (owner 10 Dec): T opens the drawer; the list lives in the app data and updates from quick capture too.
   const [todoOpen, setTodoOpen] = useState(false);
+  useEffect(() => { const open = () => setTodoOpen(true); window.addEventListener('dash:todo-open', open); return () => window.removeEventListener('dash:todo-open', open); }, []);
   const [decOpen, setDecOpen] = useState(false);
   const [todos, setTodos] = useState<Todo[]>([]);
   useEffect(() => { const t = dash()?.todo; if (!t) return; void t.list().then(setTodos); return t.onChange(setTodos); }, []);
@@ -367,7 +371,7 @@ export function Board({ snapshot, initialExpanded, heights = {}, onUi, onNew = (
         </div>
       )}
       {todoOpen && <TodoDrawer todos={todos} now={now} onClose={() => setTodoOpen(false)} onOp={o => void dash()?.todo?.op(o)}
-        onSend={t => { setTodoOpen(false); onSendTodo(t); }} />}
+        onSend={t => onSendTodo(t)} />}
       {decOpen && snapshot.decisions && <DecisionsDrawer data={snapshot.decisions} now={now} onClose={() => setDecOpen(false)}
         onAnswer={(id, a) => void dash()?.decisions?.answer(id, a)}
         onOpenSession={() => { setDecOpen(false); const s = openDecisions(snapshot.sessions); if (s) openFocus(key(s)); else void act({ type: 'decisions' }); }} />}

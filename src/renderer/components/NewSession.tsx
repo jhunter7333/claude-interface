@@ -17,6 +17,7 @@ export interface NewSessionProps {
   pickFile: () => Promise<string | null>; pickFolder: () => Promise<string | null>;
   /** Filled in from a to-do (owner 10 Dec). */ initialPrompt?: string;
   onStart: (r: NewSessionRequest) => void; onStartSetup: (name: string) => void; onSaveSetup: (name: string) => void; onClose: () => void;
+  /** Opens To do and Notes beside this dialog (owner 10 Dec), without closing it. */ onNotes?: () => void;
 }
 
 export function NewSession(p: NewSessionProps) {
@@ -72,7 +73,7 @@ export function NewSession(p: NewSessionProps) {
     <div class="modal-bg" onClick={p.onClose}>
       <div class="dlg" onClick={e => e.stopPropagation()}>
         <div class="f">
-          <h2>New session</h2>
+          <div class="nshd"><h2>New session</h2>{p.onNotes && <button class="key" onClick={p.onNotes}>Notes</button>}</div>
           <div><div class="lbl">What should it do?</div>
             <textarea autoFocus placeholder="What should it do? (optional)" value={prompt} onInput={e => setPrompt((e.target as HTMLTextAreaElement).value)} /></div>
           <div><div class="lbl">Project</div><div class="opts">
