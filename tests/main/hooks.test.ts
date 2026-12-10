@@ -48,11 +48,25 @@ describe('patchSettings', () => {
     expect(patchSettings(once, 47821, 'tok')).toEqual(once);
     const moved = patchSettings(once, 50000, 'tok2') as any;
     expect(JSON.stringify(moved)).not.toContain('47821');
-    expect(moved.hooks.Stop).toHaveLength(2);
+    expect(moved.hooks.Stop).toHaveLength(3); // the owner's, ours, and decide deliver
   });
   test('does not mutate its input', () => {
     patchSettings(owner, 1, 'tok');
     expect(owner.hooks.Stop).toHaveLength(1);
+  });
+});
+
+describe('decide deliver hook (owner 10 Dec)', () => {
+  const count = (s: any, ev: string) => (s.hooks[ev] ?? []).filter((m: any) => m.hooks.some((h: any) => /decide deliver/.test(String(h.command)))).length;
+  test('owner 10 Dec: install adds decide deliver on PostToolUse and Stop once', () => {
+    const twice = patchSettings(patchSettings(owner, 47821, 'tok'), 47821, 'tok') as any;
+    expect(count(twice, 'PostToolUse')).toBe(1);
+    expect(count(twice, 'Stop')).toBe(1);
+    for (const ev of HOOK_EVENTS) if (ev !== 'PostToolUse' && ev !== 'Stop') expect(count(twice, ev)).toBe(0);
+    // every other hook stays
+    expect(twice.hooks.Stop[0].hooks[0].command).toBe('~/.claude/speak-on-stop.sh');
+    expect(twice.hooks.PreToolUse[0]).toEqual(owner.hooks.PreToolUse[0]);
+    expect(twice.hooks.Stop.filter((m: any) => m.hooks.some((h: any) => String(h.command).includes('127.0.0.1:47821/hook')))).toHaveLength(1);
   });
 });
 

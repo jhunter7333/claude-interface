@@ -214,8 +214,43 @@ function cmdAnswer(argv) {
   process.stdout.write(`Answered ${id}.\n`);
 }
 
+
+// ---- deliver (a Claude Code hook) ----
+// Hook output shapes (Claude Code hooks docs): PostToolUse takes {"hookSpecificOutput":{"hookEventName":"PostToolUse",
+// "additionalContext":"…"}}, which lands in the session's context mid-turn; Stop takes {"decision":"block","reason":"…"},
+// which keeps the session going with the reason as its next instruction. Exit 0 either way; never fails the session.
+// It never loops: an answer is marked delivered to this session before anything is printed, so the next Stop is silent.
+function noteFor(d) {
+  const a = d.answer;
+  const lines = [`The owner answered a question you filed (${d.id}): "${d.question}"`];
+  if (a.undo) lines.push(`They overruled what you did: undo what you did, then do this instead: ${a.text}`);
+  else lines.push(`Answer: ${a.text}`);
+  if (a.rule && !a.ruleAdded) lines.push(`This is a lasting rule: add it to ~/Code/Milkcrate/docs/product-rules.md (right section, replacing any older rule, dated, "owner, Decisions inbox"), then run: decide answer ${d.id} --rule-added`);
+  return lines.join('\n');
+}
+function cmdDeliver() {
+  try {
+    let input = {};
+    try { input = JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { /* no usable stdin */ }
+    const sid = input && input.session_id, ev = input && input.hook_event_name;
+    if (!sid || (ev !== 'PostToolUse' && ev !== 'Stop')) return;
+    const mine = readAnswered().filter(d => d.answer && d.answer.via !== 'question-box'
+      && (d.askers || []).some(a => a.sessionId === sid) && !(d.answer.delivered || []).includes(sid))
+      .sort((a, b) => a.answer.at - b.answer.at);
+    if (!mine.length) return;
+    for (const d of mine) {
+      d.answer.delivered = [...(d.answer.delivered || []), sid];
+      writeAtomic(path.join(ANSWERED, `${d.id}.json`), d);
+    }
+    const text = mine.map(noteFor).join('\n\n');
+    process.stdout.write(JSON.stringify(ev === 'Stop'
+      ? { decision: 'block', reason: text }
+      : { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: text } }) + '\n');
+  } catch { /* a hook never fails the session */ }
+}
+
 const cmd = process.argv[2], rest = process.argv.slice(3);
-const table = { ask: cmdAsk, log: cmdLog, join: cmdJoin, check: cmdCheck, list: cmdList, answer: cmdAnswer };
+const table = { ask: cmdAsk, log: cmdLog, join: cmdJoin, check: cmdCheck, list: cmdList, answer: cmdAnswer, deliver: cmdDeliver };
 if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') { process.stdout.write(HELP + '\n'); process.exit(cmd ? 0 : 2); }
 if (!table[cmd]) die(2, `unknown command ${cmd}\n${HELP}`);
 table[cmd](rest);

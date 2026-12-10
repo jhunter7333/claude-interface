@@ -1,7 +1,7 @@
 // `decide` end to end: the real script against a temp store.
 import { test, expect, beforeEach } from 'vitest';
 import { execFile } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync, mkdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -122,4 +122,76 @@ test('owner 10 Dec: rules-pending lists answered rules not yet in the rulebook',
   expect(r.map((d: any) => d.id)).toEqual([a]);
   await run(['answer', a, '--rule-added']);
   expect(JSON.parse((await run(['list', '--rules-pending', '--json'])).out)).toEqual([]);
+});
+
+const hook = (sid: string, ev: string) => run(['deliver'], 'other-env-id', undefined, JSON.stringify({ session_id: sid, hook_event_name: ev }));
+const fromApp = (id: string, answer: object) => {
+  // What the app writes: the item moves to answered/ with the answer on it.
+  const d = JSON.parse(readFileSync(join(root, 'store/open', `${id}.json`), 'utf8'));
+  mkdirSync(join(root, 'store/answered'), { recursive: true });
+  writeFileSync(join(root, 'store/answered', `${id}.json`), JSON.stringify({ ...d, answer: { text: 'Weekly', at: Date.now(), via: 'app', rule: false, ruleAdded: false, undo: false, delivered: [], ...answer } }));
+  unlinkSync(join(root, 'store/open', `${id}.json`));
+};
+
+test('owner 10 Dec: deliver hands an answer to the session that asked, once', async () => {
+  const id = idOf((await ask('Which cadence for menus?')).out);
+  fromApp(id, {});
+  const r = await hook('sess-A', 'PostToolUse');
+  expect(r.code).toBe(0);
+  const out = JSON.parse(r.out);
+  expect(out.hookSpecificOutput.hookEventName).toBe('PostToolUse');
+  expect(out.hookSpecificOutput.additionalContext).toContain('Which cadence for menus?');
+  expect(out.hookSpecificOutput.additionalContext).toContain('Weekly');
+  expect(out.hookSpecificOutput.additionalContext).toContain(id);
+  expect(read('answered', `${id}.json`).answer.delivered).toEqual(['sess-A']);
+  expect((await hook('sess-A', 'PostToolUse')).out).toBe('');
+});
+
+test('owner 10 Dec: a Stop with an undelivered answer keeps the session going', async () => {
+  const id = idOf((await ask()).out);
+  fromApp(id, {});
+  const out = JSON.parse((await hook('sess-A', 'Stop')).out);
+  expect(out.decision).toBe('block');
+  expect(out.reason).toContain('Weekly');
+  expect((await hook('sess-A', 'Stop')).out).toBe(''); // no loop
+});
+
+test('owner 10 Dec: an undo answer says to undo', async () => {
+  const id = idOf((await ask()).out);
+  fromApp(id, { undo: true, text: 'Ticked card' });
+  const t = JSON.parse((await hook('sess-A', 'PostToolUse')).out).hookSpecificOutput.additionalContext;
+  expect(t).toContain('undo what you did');
+  expect(t).toContain('Ticked card');
+});
+
+test('owner 10 Dec: a rule answer says to add it to the rulebook', async () => {
+  const id = idOf((await ask()).out);
+  fromApp(id, { rule: true });
+  const t = JSON.parse((await hook('sess-A', 'Stop')).out).reason;
+  expect(t).toContain('product-rules.md');
+  expect(t).toContain(`decide answer ${id} --rule-added`);
+});
+
+test('owner 10 Dec: deliver is silent for other sessions, no pile or bad input', async () => {
+  const id = idOf((await ask()).out);
+  fromApp(id, {});
+  for (const r of [await hook('sess-B', 'Stop'), await hook('sess-A', 'UserPromptSubmit'), await run(['deliver'], 'x', undefined, 'not json'), await run(['deliver'], 'x', undefined, '')]) {
+    expect(r.code).toBe(0);
+    expect(r.out).toBe('');
+  }
+  expect(read('answered', `${id}.json`).answer.delivered).toEqual([]);
+  root = mkdtempSync(join(tmpdir(), 'decide-empty-'));
+  const r = await hook('sess-A', 'Stop');
+  expect([r.code, r.out]).toEqual([0, '']);
+});
+
+test('owner 10 Dec: an answer the Decisions session already delivered is not sent again', async () => {
+  const id = idOf((await ask()).out);
+  await run(['answer', id, 'Weekly', '--delivered', 'sess-A']);
+  expect((await hook('sess-A', 'Stop')).out).toBe('');
+});
+
+test('owner 10 Dec: a question-box log is never delivered back', async () => {
+  await run(['log', 'Spend?', 'yes'], 'sess-A');
+  expect((await hook('sess-A', 'Stop')).out).toBe('');
 });

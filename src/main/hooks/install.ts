@@ -13,13 +13,22 @@ export function hookCommand(port: number, token: string, bind?: string): string 
   return `curl -s -m 2 -o /dev/null -X POST -H 'content-type: application/json' --data-binary @- '${url}' || true`;
 }
 
-/** Pure: adds our http hook to every event, keeping every other hook. Idempotent. */
+/** Decisions inbox (owner 10 Dec): `decide deliver` hands each new answer to the session that asked, on these two events. */
+export const DECIDE_EVENTS = ['PostToolUse', 'Stop'] as const;
+export const DECIDE_COMMAND = 'decide deliver 2>/dev/null || true';
+const isDecide = (h: any) => typeof h?.command === 'string' && /\bdecide deliver\b/.test(h.command);
+
+/** Pure: adds our http hook to every event (and `decide deliver` to two), keeping every other hook. Idempotent. */
 export function patchSettings(settings: object, port: number, token: string): object {
   const s: any = structuredClone(settings);
   s.hooks ??= {};
   for (const ev of HOOK_EVENTS) {
     const kept = (s.hooks[ev] ?? []).filter((m: any) => !(m.hooks ?? []).some(isOurs));
     s.hooks[ev] = [...kept, { hooks: [{ type: 'command', command: hookCommand(port, token), timeout: 3 }] }];
+  }
+  for (const ev of DECIDE_EVENTS) {
+    const kept = (s.hooks[ev] ?? []).filter((m: any) => !(m.hooks ?? []).some(isDecide));
+    s.hooks[ev] = [...kept, { hooks: [{ type: 'command', command: DECIDE_COMMAND, timeout: 5 }] }];
   }
   return s;
 }
