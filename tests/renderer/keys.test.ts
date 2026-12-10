@@ -61,3 +61,9 @@ test('in a text box on the board (the reply box), Esc leaves the box and ⌘K st
   const box = document.createElement('textarea'); document.body.appendChild(box);
   expect(focusOf(box)).toBe('field');
 });
+
+test('owner 10 Dec: D opens the Decisions drawer from the board only', () => {
+  expect(routeKey(k('d'), 'board')).toBe('decisions');
+  expect(routeKey(k('d'), 'field')).toBeNull();
+  expect(routeKey(k('d', { meta: true }), 'board')).toBeNull();
+});
