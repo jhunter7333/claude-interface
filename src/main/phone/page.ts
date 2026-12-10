@@ -4,7 +4,7 @@ export const manifest = () => JSON.stringify({ name: 'Sessions', short_name: 'Se
 
 export const sw = () => `self.addEventListener('push', e => {
   const d = e.data ? e.data.json() : {};
-  e.waitUntil(self.registration.showNotification(d.title || 'Session Dashboard', { body: d.body || '', tag: d.id, icon: '/icon.png', data: d }));
+  e.waitUntil(self.registration.showNotification(d.title || 'Claude Interface', { body: d.body || '', tag: d.id, icon: '/icon.png', data: d }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
@@ -192,7 +192,7 @@ else { const w = new ListWidget(); w.backgroundColor = new Color('#0b0b0b'); con
 /** The widget itself (owner 10 Dec: designed, larger, more key info; nothing cut off). Small, medium and large. The board's
  *  look: near-black, flat, mono labels, orange only for "needs you". Fetched fresh by the loader on each refresh.
  *  Check changes with tools/widget-preview before they go live: the phone runs whatever this returns. */
-export const widget = (host: string) => `// Session Dashboard widget (Scriptable). Read-only.
+export const widget = (host: string) => `// Claude Interface widget (Scriptable). Read-only.
 const URL_ = 'https://' + (args.widgetParameter || '${host.replace(/[^\w.:-]/g, '')}');
 const K = 'dash-token';
 const BG = new Color('#0b0b0b'), CARD = new Color('#151515'), TRACK = new Color('#333333');

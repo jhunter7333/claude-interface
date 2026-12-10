@@ -20,7 +20,7 @@ const base = (id: string, x: Partial<Session>): Session => ({
 const sum = (x: object) => ({ about: '', headline: '', done: [], next: '', needs: '', at: now, source: 'haiku' as const, ...x });
 const plan = ['Login page', 'Sign-up form', 'Password reset', 'Profile page', 'Settings', 'Search', 'Filters', 'Exports', 'Dark mode', 'Billing', 'Invoices', 'Audit log', 'Help page', 'Release notes'];
 const sessions: Session[] = [
-  base('Phone Alerts Widget', { state: 'idle', turnActive: false, since: now - 12 * m, project: 'Session Dashboard', lastText: 'Pick one of each?',
+  base('Phone Alerts Widget', { state: 'idle', turnActive: false, since: now - 12 * m, project: 'Claude Interface', lastText: 'Pick one of each?',
     summary: sum({ about: 'Adds phone alerts and a widget to the dashboard.', now: 'Mockups are ready; waiting for you to pick a design for each part.', forYou: ['Pick a design for each of the three parts'], done: ['Mac and phone alerts live', 'Widget redesign live'], next: 'Build the picked designs' }) }),
   base('Speed Audit', { state: 'ask', askKind: 'prompt', since: now - 3 * m, status: 'Question',
     choice: { at: now, questions: [{ question: 'Should I measure locally now, or wait for staging to be free?', header: 'Check', multi: false,
@@ -30,7 +30,7 @@ const sessions: Session[] = [
     agents: [{ id: 'a', name: 'pint', type: 'x', since: now - 5 * m, endedAt: null, background: true }, { id: 'b', name: 'tests', type: 'x', since: now - 50 * m, endedAt: now - 40 * m, background: true }],
     progress: { done: 11, total: 14, label: 'Screen 12: Audit log', source: 'plan', since: now - 3 * 3_600_000, items: plan.map((t, i) => ({ n: String(i + 1), t: t, done: i < 11 })) },
     summary: sum({ about: 'Builds the app's screens from the plan, one at a time, with tests.', now: '11 of 14 screens built and tested. Next: the last three.', done: ['Built 11 screens with tests', 'Fixed the broken links', 'Page loads under a second'], next: 'Build the last three screens, then a full test run.' }) }),
-  base('Dashboard Card Fixes', { state: 'wait', waitsOn: 'Phone Alerts Widget', turnActive: false, since: now - 65 * m, project: 'Session Dashboard',
+  base('Dashboard Card Fixes', { state: 'wait', waitsOn: 'Phone Alerts Widget', turnActive: false, since: now - 65 * m, project: 'Claude Interface',
     summary: sum({ about: 'Small fixes to the board cards.', now: 'Waits on Phone Alerts Widget to finish before rebuilding the app.', steps: [{ t: 'Fix the badge', done: true }, { t: 'Fix the footer', done: true }, { t: 'Rebuild', done: false }] }) }),
   base('Docs Review', { state: 'idle', turnActive: false, since: now - 120 * m, pushed: true, lastTest: { passed: 128, failed: 0 },
     summary: sum({ about: 'Reviews the docs.', now: 'All done: the docs are checked and the report is written.', finished: { did: ['Docs checked', 'Report written'], left: [], later: [{ t: 'Recheck the links next week', where: '' }] } }) }),

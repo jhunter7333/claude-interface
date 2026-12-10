@@ -1,6 +1,6 @@
 {
-  "name": "session-dashboard",
-  "productName": "Session Dashboard",
+  "name": "claude-interface",
+  "productName": "Claude Interface",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "test": "vitest run",
     "rebuild": "electron-rebuild -f -w node-pty",
     "postinstall": "electron-rebuild -f -w node-pty",
-    "dist": "electron-vite build && electron-builder --mac --dir && codesign --force --deep --sign - \"dist/mac-arm64/Session Dashboard.app\""
+    "dist": "electron-vite build && electron-builder --mac --dir && codesign --force --deep --sign - \"dist/mac-arm64/Claude Interface.app\""
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",

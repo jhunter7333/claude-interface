@@ -1,4 +1,4 @@
-# Session Dashboard
+# Claude Interface
 
 A board for running many Claude Code sessions. Design: `docs/superpowers/specs/`.
 

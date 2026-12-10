@@ -277,7 +277,7 @@ app.whenReady().then(async () => {
     note(`${a.kind} ${a.id.slice(0, 8)} mac=${mac} phone=${p.sent} sent${p.failed.length ? ` failed=${p.failed.join(',')}` : ''}`);
   };
   registry.on('snapshot', (b: BoardSnapshot) => { for (const a of watcher.step(b, Date.now())) void deliver(a); });
-  ipcMain.handle('alerts:test', async () => { await deliver({ id: 'test', kind: 'turn', title: 'Session Dashboard', body: 'Test alert from the Mac', quiet: false }); });
+  ipcMain.handle('alerts:test', async () => { await deliver({ id: 'test', kind: 'turn', title: 'Claude Interface', body: 'Test alert from the Mac', quiet: false }); });
   note(`started; phones with alerts: ${phones.list().filter(d => d.push).length}`);
   const setupDeps = (): SetupDeps => ({
     tmux, hookPort, hookToken, templates: store.get().kindTemplates,
@@ -285,7 +285,7 @@ app.whenReady().then(async () => {
   });
   actions.extra.new = async ({ req }) => startNew(req, setupDeps());
   // Support (owner 9 Dec): a session in this app's own repo; DASH_REPO overrides where that is.
-  actions.extra.support = async () => startNew(supportRequest(process.env.DASH_REPO || join(HOME, 'Developer/session-dashboard')), setupDeps());
+  actions.extra.support = async () => startNew(supportRequest(process.env.DASH_REPO || join(HOME, 'Code/Claude Interface')), setupDeps());
   actions.extra.startSetup = async ({ name }) => {
     const s = store.get().setups.find(x => x.name === name);
     return s ? startSetup(s, setupDeps()) : { ok: false, reason: 'no such setup' };
@@ -293,7 +293,7 @@ app.whenReady().then(async () => {
   actions.extra.saveSetup = async ({ name }) => { saveSetup(name, registry.snapshot().sessions, store); return { ok: true }; };
   ipcMain.handle('pick:folder', async () => (await dialog.showOpenDialog(win!, { properties: ['openDirectory'] })).filePaths[0] ?? null);
   // Pasted screenshots (owner 9 Dec): saved to the temp folder, then sent to the session as a path.
-  ipcMain.handle('drop:save', (_e, data: ArrayBuffer, type: string) => saveDrop(join(tmpdir(), 'session-dashboard-drops'), data, String(type)));
+  ipcMain.handle('drop:save', (_e, data: ArrayBuffer, type: string) => saveDrop(join(tmpdir(), 'claude-interface-drops'), data, String(type)));
   ipcMain.handle('pick:file', async () => (await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'Plans', extensions: ['md'] }] })).filePaths[0] ?? null);
   ipcMain.handle('countTasks', (_e, path: string) => countTasks(path));
   setActionHandler(a => actions.handle(a));

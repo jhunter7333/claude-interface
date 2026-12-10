@@ -1,6 +1,6 @@
-# Session Dashboard
+# Claude Interface
 
-This repo is the Session Dashboard: the Mac app the owner uses to run and watch many Claude Code sessions at once. When the owner says "the dashboard", "the board", "this interface", "the app", a card, Darrow, the orbit or away mode, they mean this app. If you were opened from its **Support** button, you are running inside it: the owner is looking at it right now and wants you to fix something in it or add to it.
+This repo is the Claude Interface: the Mac app the owner uses to run and watch many Claude Code sessions at once. When the owner says "the dashboard", "the board", "this interface", "the app", a card, Darrow, the orbit or away mode, they mean this app. If you were opened from its **Support** button, you are running inside it: the owner is looking at it right now and wants you to fix something in it or add to it.
 
 ## What is where
 
@@ -35,10 +35,10 @@ This repo is the Session Dashboard: the Mac app the owner uses to run and watch 
 
 **To put a change live:**
 1. Build with `npm run dist`.
-2. Quit the running app by its pid: `pgrep -x "Session Dashboard"`, then `kill <pid>`.
+2. Quit the running app by its pid: `pgrep -x "Claude Interface"`, then `kill <pid>`.
    - Never `pkill` by pattern.
    - Sessions survive a restart because they live in tmux, including this one.
-3. Start the new build: `open "dist/mac-arm64/Session Dashboard.app"`.
+3. Start the new build: `open "dist/mac-arm64/Claude Interface.app"`.
 4. Check that exactly one copy is running and holds port 47821: `lsof -nP -iTCP:47821 -sTCP:LISTEN`.
 
 **Commit to `main` with a short message once tests pass.** The repo has no remote, so there is nothing to push.

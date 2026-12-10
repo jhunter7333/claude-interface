@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// dq: take a turn on a shared queue kept by the Session Dashboard (owner 10 Dec 2026).
+// dq: take a turn on a shared queue kept by Claude Interface (owner 10 Dec 2026).
 // Plain Node, no dependencies. See docs/handoffs/2026-12-10-shared-queues.md.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http');
@@ -26,7 +26,7 @@ const SELF_LOCK = / git push |\/git push | composer test | composer test:affecte
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const die = (code, msg) => { process.stderr.write(`dq: ${msg}\n`); process.exit(code); };
-const offline = () => die(3, 'the Session Dashboard is not running, so the queues are not kept. Ask the live sessions before going ahead, as before.');
+const offline = () => die(3, 'Claude Interface is not running, so the queues are not kept. Ask the live sessions before going ahead, as before.');
 
 function access() { try { return JSON.parse(fs.readFileSync(ACCESS, 'utf8')); } catch { return null; } }
 function call(method, p, body) {
@@ -117,7 +117,7 @@ async function run(queue, args) {
   } catch (e) {
     if (!e.offline) die(2, e.message);
     if (queue !== 'tests') offline();
-    process.stderr.write('dq: the Session Dashboard is not running; using the heavy lock alone.\n');
+    process.stderr.write('dq: Claude Interface is not running; using the heavy lock alone.\n');
   }
   const owner = `dq ${id || 'offline'}: ${label}`;
   if (queue === 'tests') { if (self) await waitLockFree(); else await takeLock(process.pid, owner); }
