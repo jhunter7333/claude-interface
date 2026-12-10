@@ -469,3 +469,16 @@ test('at start, records sharing one terminal name keep it only on the most recen
   const loser = holders[0] === 'sess-1' ? 'sess-2' : 'sess-1';
   expect(store.get().sessions[loser].closedAt).toBeGreaterThan(0);
 });
+
+test('at start the session actually running in a terminal gets its name back and is open; the old holder is closed (owner 10 Dec)', async () => {
+  const { projects, status, store } = setup();
+  const live = mkdtempSync(join(tmpdir(), 'live-'));
+  writeFileSync(join(live, '60.json'), JSON.stringify({ pid: 60, sessionId: 'sess-2' }));
+  store.update(d => { d.sessions['sess-2'] = { closedAt: 5 }; }); // wrongly closed, name taken away
+  const tmux = { list: async () => [{ name: 'fix-tests', pid: 60, cwd: '/tmp', dead: false }] } as any;
+  const r = new Registry({ tmux, store, projectsDir: projects, statusDir: status, gitInfo: noGit, liveDir: live, procs: async () => [{ pid: 60, ppid: 1, secs: 0, cmd: 'claude' }] });
+  await r.start(); r.stop();
+  expect(store.get().sessions['sess-2']).toMatchObject({ tmuxName: 'fix-tests', closedAt: null });
+  expect(store.get().sessions['sess-1'].tmuxName).toBeUndefined();
+  expect(store.get().sessions['sess-1'].closedAt).toBeGreaterThan(0);
+});

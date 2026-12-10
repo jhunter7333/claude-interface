@@ -1,5 +1,6 @@
 import { buildTestPrompt, parseTestStatus, readProgress } from './testing';
-import { staleHolders } from './tmuxNames';
+import { runners, staleHolders } from './tmuxNames';
+import { parsePs, run, sessionPidsFrom, type Proc } from './lock';
 import { markOf, sinceText, type SeenMark } from '../shared/since';
 import { forecast, perSession } from './forecast';
 import type { QueueView } from './queues';
@@ -39,6 +40,8 @@ export interface RegistryDeps {
   tmux: Pick<Tmux, 'list'>; store: Store; projectsDir: string; statusDir: string;
   /** Claude Code's live-session records (<pid>.json with pid + sessionId). Only those two fields are read; .key files are never opened. */
   liveDir?: string;
+  /** The process list (ps); a test passes its own. */
+  procs?: () => Promise<Proc[]>;
   /** Claude Code's saved task lists: <dir>/<sessionId>/<n>.json with subject and status. */
   tasksDir?: string;
   gitInfo?: typeof realGitInfo; now?: () => number;
@@ -90,7 +93,8 @@ export class Registry extends EventEmitter {
       }
     }
     for (const p of files) await this.load(p);
-    // Records that already share a terminal name: the most recently active keeps it (owner 10 Dec).
+    await this.claimRunningNames();
+    // Records that still share a terminal name: the most recently active keeps it (owner 10 Dec).
     const meta = this.deps.store.get().sessions;
     const stale = staleHolders(Object.entries(meta).map(([id, m]) => ({ id, tmuxName: m.tmuxName, lastEventAt: this.sessions.get(id)?.lastEventAt ?? 0 })));
     for (const id of stale) this.releaseName(meta[id].tmuxName!, '', [id]);
@@ -404,6 +408,21 @@ export class Registry extends EventEmitter {
     const at = this.now();
     this.deps.store.update(d => { for (const id of losers) { const m = d.sessions[id]; if (!m) continue; delete m.tmuxName; m.closedAt = m.closedAt ?? at; } });
     for (const id of losers) { const s = this.sessions.get(id); if (s) this.sessions.set(id, { ...s, tmuxName: null, owned: false, closedAt: s.closedAt ?? at }); }
+  }
+
+  /** The session actually running in each terminal owns its name and is open; any other holder lets go (owner 10 Dec:
+   *  guessing by last activity closed the two new sessions and kept the old records). */
+  private async claimRunningNames(): Promise<void> {
+    if (!this.deps.liveDir) return;
+    const [terms, procs, files] = await Promise.all([
+      this.deps.tmux.list().catch(() => []), (this.deps.procs ?? (async () => parsePs(await run('ps', ['-axo', 'pid=,ppid=,etime=,command=']))))(),
+      readdir(this.deps.liveDir).catch(() => [] as string[])]);
+    const live = await sessionPidsFrom(this.deps.liveDir, files);
+    for (const [name, id] of runners(terms.filter(t => !t.dead), procs, live)) {
+      this.releaseName(name, id);
+      this.deps.store.update(d => { d.sessions[id] = { ...d.sessions[id], tmuxName: name, closedAt: null }; });
+      const s = this.sessions.get(id); if (s) this.sessions.set(id, { ...s, tmuxName: name, closedAt: null });
+    }
   }
 
   private bind(id: string, tmuxName: string): void {

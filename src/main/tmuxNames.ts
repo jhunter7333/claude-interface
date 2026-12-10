@@ -13,3 +13,17 @@ export function staleHolders(list: { id: string; tmuxName: string | null | undef
 
 /** Every name any record has held, closed ones included: a new session never takes one. */
 export const usedNames = (meta: Record<string, SessionMeta>): string[] => [...new Set(Object.values(meta).map(m => m.tmuxName).filter((n): n is string => !!n))];
+
+/** Which session runs in each terminal: the live claude process whose parent chain reaches the terminal's pane. */
+export function runners(terminals: { name: string; pid: number }[], procs: { pid: number; ppid: number }[], live: Map<number, string>): Map<string, string> {
+  const parent = new Map(procs.map(p => [p.pid, p.ppid]));
+  const byPane = new Map(terminals.map(t => [t.pid, t.name]));
+  const out = new Map<string, string>();
+  for (const [pid, sessionId] of live) {
+    for (let p: number | undefined = pid, n = 0; p && p > 1 && n < 40; p = parent.get(p), n++) {
+      const name = byPane.get(p);
+      if (name) { out.set(name, sessionId); break; }
+    }
+  }
+  return out;
+}

@@ -57,7 +57,7 @@ export function lockState({ owner, ownerPid, lockAt, procs, sessionPids, now }: 
   return { holder, waiting: [...waits.values()].sort((a, b) => a.since - b.since), pushes };
 }
 
-const run = (cmd: string, args: string[]) => new Promise<string>(res => execFile(cmd, args, { timeout: 4000, maxBuffer: 4 << 20 }, (_e, out) => res(String(out ?? ''))));
+export const run = (cmd: string, args: string[]) => new Promise<string>(res => execFile(cmd, args, { timeout: 4000, maxBuffer: 4 << 20 }, (_e, out) => res(String(out ?? ''))));
 const text = (p: string) => readFile(p, 'utf8').then(t => t.trim(), () => null);
 
 /** One look: the lock folder, the process list and live session pids (`<pid>.json` only; .key files are never opened). */
@@ -72,7 +72,7 @@ export async function readLock(lockDir: string, liveDir: string, now = Date.now(
 }
 
 /** Live claude pids → session ids, from `<pid>.json` only (.key files are never opened). */
-async function sessionPidsFrom(liveDir: string, files: string[]): Promise<Map<number, string>> {
+export async function sessionPidsFrom(liveDir: string, files: string[]): Promise<Map<number, string>> {
   const out = new Map<number, string>();
   await Promise.all(files.filter(f => /^\d+\.json$/.test(f)).map(async f => {
     try { const { pid, sessionId } = JSON.parse(await readFile(join(liveDir, f), 'utf8')); if (typeof pid === 'number' && typeof sessionId === 'string') out.set(pid, sessionId); } catch { /* partial file */ }
