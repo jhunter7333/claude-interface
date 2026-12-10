@@ -23,7 +23,6 @@ export { badgeClass, badgeText, roleLine, toneOf };
 export { plain, eta } from './Parts';
 
 /** "40 min", "3 h", "2 d" since the owner looked (8 Dec). */
-const lookedAgo = (ms: number) => { const m = Math.max(1, Math.round(ms / 60_000)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
 
 export function Head({ s, now, size = 44, children, about, tone }: { s: Session; now: number; size?: number; children?: ComponentChildren; about?: ComponentChildren; tone?: Tone }) {
   return (
@@ -209,7 +208,7 @@ export function Card({ session: s, now, onToggle, onAct, team = [], lock, names 
       {sweep > 0 && <span class="edgefx" key={sweep} aria-hidden="true" />}
       <div class="xin" ref={body}>
         <Head s={s} now={now} />
-        {s.looked && <div class="looked"><span class="lbl">Since you looked · {lookedAgo(now - s.looked.at)}</span>{s.looked.text}</div>}
+        {/* Since you looked was removed (owner 10 Dec: not used). */}
         <div class="about"><span class="lbl">About</span>{s.summary?.about || plain(s.firstPrompt).slice(0, 140) || s.name || <span class="empty">No summary yet</span>}</div>
         <div class="now">{s.summary?.now || s.summary?.headline || firstSentence(s.lastText || s.status)}</div>
         <Chips v={v} />

@@ -114,8 +114,10 @@ export function DarrowColumn({ sessions, needs = [], onOpen = () => {}, onAct = 
   );
 }
 
-/** Today's 3 (owner 10 Dec): pinned to the bottom-left corner, below Queues. Tick removes; a click opens the To do drawer. */
+/** Today's 3 (owner 10 Dec): pinned to the bottom-left corner, below Queues. Each item is folded to one line so all three fit
+ *  at any zoom; a click opens its dot points (one at a time). Tick removes; "To do ›" opens the drawer. */
 function TodayPanel({ today, onTodo = () => {}, onTick = () => {} }: { today: Todo[]; onTodo?: () => void; onTick?: (t: Todo) => void }) {
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <div class="today3">
       <div class="nh"><span class="lbl o">Today's 3</span><span class="sp" /><button class="more" onClick={onTodo}><kbd>T</kbd>To do ›</button></div>
@@ -124,7 +126,13 @@ function TodayPanel({ today, onTodo = () => {}, onTick = () => {} }: { today: To
             <div class="t3" key={t.id}>
               <span class="num">{i + 1}</span>
               <button class="tick" title="Done: removes it" onClick={() => onTick(t)} />
-              <button class="tx" title={t.text} onClick={onTodo}><Text text={t.text} /></button>
+              {(() => {
+                const more = t.text.split('\n').slice(1).filter(l => l.trim()).length, isOpen = open === t.id && more > 0;
+                return <button class={`tx${isOpen ? ' open' : ''}`} title={more ? (isOpen ? 'Fold' : 'Show the dot points') : t.text} onClick={() => more ? setOpen(isOpen ? null : t.id) : onTodo()}>
+                  {isOpen ? <Text text={t.text} /> : <span class="tx"><span class="ttl">{t.text.split('\n')[0]}</span></span>}
+                  {more > 0 && <span class="fold">{isOpen ? '▾' : `▸ ${more}`}</span>}
+                </button>;
+              })()}
             </div>))
         : <button class="none" onClick={onTodo}>Nothing for today yet. Press T to add one.</button>}
     </div>

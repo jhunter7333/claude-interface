@@ -12,13 +12,10 @@ const mk = (looked: Session['looked']): Session => ({
 });
 const snap = (s: Session): BoardSnapshot => ({ sessions: [s], limits: { fiveHour: null, sevenDay: null }, at: Date.now() });
 
-test('a card shows what changed since you looked, in one purple line under the title (owner 8 Dec, option A)', () => {
+test('Since you looked is gone from the cards (owner 10 Dec: not used), even when there is something to show', () => {
   const { container } = render(<Board snapshot={snap(mk({ text: '2 tasks done · now waiting on acme-repo-29', at: Date.now() - 40 * 60_000 }))} initialExpanded={[]} onUi={() => {}} />);
-  const strip = container.querySelector('.k7 .looked')!;
-  expect(strip.querySelector('.lbl')!.textContent).toBe('Since you looked · 40 min');
-  expect(strip.textContent).toContain('2 tasks done · now waiting on acme-repo-29');
-  // Directly under the header.
-  expect(strip.previousElementSibling!.classList.contains('hd')).toBe(true);
+  expect(container.querySelector('.looked')).toBeNull();
+  expect(container.textContent).not.toContain('Since you looked');
 });
 
 test('nothing changed: no strip', () => {

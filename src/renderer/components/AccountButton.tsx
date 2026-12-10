@@ -32,8 +32,8 @@ export function AccountButton({ api: given, pollMs = 1500, terminal }: { api?: A
   const label = who ? who.email : 'Account';
   return (
     <>
-      <button class="key acct" title={who ? `${who.email}${who.org ? ` · ${who.org}` : ''}${who.plan ? ` · ${who.plan}` : ''}. Click to switch account.` : 'Switch account'}
-        onClick={() => void start()}>{label}<span class="dim2">switch</span></button>
+      <button class="key acct" aria-label={`${label} switch`} title={who ? `${who.email}${who.org ? ` · ${who.org}` : ''}${who.plan ? ` · ${who.plan}` : ''}. Click to switch account.` : 'Switch account'}
+        onClick={() => void start()}>{who ? <><span class="au">{who.email.split('@')[0]}</span><span class="ad">@{who.email.split('@')[1] ?? ''}</span></> : label}<span class="dim2">switch</span></button>
       {open && (
         <div class="acctpane" role="dialog" aria-label="Switch account">
           <div class="acctpane-in">
