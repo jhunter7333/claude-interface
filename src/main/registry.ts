@@ -8,7 +8,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve, sep } from 'node:path';
 import { planByLedgerName, ledgerPlan, planProgress } from './setups';
-import type { TaskItem, BoardSnapshot, ConvoLine, LiveStatus, Session, SessionMeta, SourceEvent, TranscriptEntry, LockState } from '../shared/types';
+import type { TaskItem, BoardSnapshot, ConvoLine, LiveStatus, Session, SessionMeta, SourceEvent, TranscriptEntry, LockState, DecisionsSnapshot } from '../shared/types';
 import { blank, ORDER, reduce } from './state';
 import { readRecent, Tail } from './transcript';
 import type { Store } from './store';
@@ -64,6 +64,9 @@ export class Registry extends EventEmitter {
   /** The test lock and its queue (lock.ts); a snapshot goes out only when it changed. */
   private queues: QueueView[] = [];
   /** Shared queues (10 Dec); a snapshot goes out only when they changed. */
+  private decisions: DecisionsSnapshot | undefined;
+  /** The decisions pile (10 Dec); a snapshot goes out only when it changed. */
+  setDecisions(d: DecisionsSnapshot): void { if (JSON.stringify(d) === JSON.stringify(this.decisions)) return; this.decisions = d; this.emitSoon(); }
   setQueues(q: QueueView[]): void { if (JSON.stringify(q) === JSON.stringify(this.queues)) return; this.queues = q; this.emitSoon(); }
   setLock(l: LockState): void { if (JSON.stringify(l) === JSON.stringify(this.lock)) return; this.lock = l; this.emitSoon(); }
   private readonly now: () => number;
@@ -503,7 +506,7 @@ export class Registry extends EventEmitter {
       .sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || a.since - b.since);
     const fc = forecast(this.deps.store.get().usage ?? [], this.now(), this.weekResetsAt);
     const per = fc?.perHour ? perSession(Object.fromEntries(this.spend), fc.perHour, this.now()) : {};
-    return { sessions: withTeams(sessions.map(s => ({ ...this.display(s), weekPerHour: per[s.id] ?? null }))), limits: this.limits, at: this.now(), ...(this.lock ? { lock: this.lock } : {}), ...(this.queues.length ? { queues: this.queues } : {}), ...(fc ? { forecast: fc } : {}) };
+    return { sessions: withTeams(sessions.map(s => ({ ...this.display(s), weekPerHour: per[s.id] ?? null }))), limits: this.limits, at: this.now(), ...(this.lock ? { lock: this.lock } : {}), ...(this.queues.length ? { queues: this.queues } : {}), ...(fc ? { forecast: fc } : {}), ...(this.decisions ? { decisions: this.decisions } : {}) };
   }
 
   private emitSoon(): void {

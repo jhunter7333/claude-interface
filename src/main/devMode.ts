@@ -9,6 +9,7 @@ export interface DevPlan {
   /** 0 = any free port. */ hookPort: number | undefined;
   /** Claude Code hooks and settings are never touched. */ installHooks: boolean;
   /** dash-queues.json and dash-queue-access.json are never written. */ writeQueueFiles: boolean;
+  /** ~/.claude/dash-sessions.json (names for `decide`) is never written. */ writeSessionNames: boolean;
   heavyLock: (home: string) => string;
   phonePort: number;
   /** No push to phones. */ pushPhones: boolean;
@@ -28,6 +29,7 @@ export function devPlan(env: Record<string, string | undefined>): DevPlan {
     hookPort: dev ? 0 : undefined,
     installHooks: !dev,
     writeQueueFiles: !dev,
+    writeSessionNames: !dev,
     heavyLock: home => join(home, dev ? '.dash-dev' : '.dash', 'heavy.lock'),
     phonePort: Number(env.DASH_PHONE_PORT) || (dev ? 47832 : 47822),
     pushPhones: !dev,

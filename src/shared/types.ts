@@ -84,9 +84,21 @@ export interface Session {
 }
 export interface LockEntry { sessionId: string | null; label: string; since: number }
 export interface LockState { holder: LockEntry | null; waiting: LockEntry[]; pushes: LockEntry[] }
-export interface BoardSnapshot { sessions: Session[]; limits: { fiveHour: number | null; sevenDay: number | null }; at: number; lock?: LockState; /** shared queues that are busy or paused (10 Dec) */ queues?: QueueView[]; /** weekly usage forecast, when known (8 Dec) */ forecast?: Forecast }
+/** Decisions inbox (owner 10 Dec): one JSON file per question under ~/.claude/decisions/{open,answered}/. */
+export interface Decision {
+  id: string; askedAt: number; topic: string; question: string; recommend: string; options: string[];
+  why?: string; cost?: string; /** How to undo a went-ahead item, or what was left undone for a skipped one. */ undo?: string; lasting: boolean;
+  /** `logged` = a blocking question already answered in the question box. */ action: 'went-ahead' | 'skipped' | 'logged';
+  askers: { sessionId: string | null; cwd: string; branch: string | null; at: number }[];
+  answer?: { text: string; at: number; via: 'app' | 'phone' | 'session' | 'question-box'; rule: boolean; ruleAdded: boolean; undo: boolean; /** session ids */ delivered: string[] };
+}
+export interface DecisionCounts { open: number; wentAhead: number; skipped: number; /** Open over 24 h. */ stale: number; oldestAt: number | null }
+export type DecisionView = Pick<Decision, 'id' | 'topic' | 'question' | 'recommend' | 'options' | 'action' | 'lasting' | 'why' | 'cost' | 'undo'> & { askedBy: string[]; askedAt: number };
+export interface DecisionsSnapshot { counts: DecisionCounts; items: DecisionView[]; answeredToday: { count: number; rules: number } }
+export interface DecisionAnswer { text: string; rule: boolean; undo: boolean }
+export interface BoardSnapshot { sessions: Session[]; /** open questions for the owner (10 Dec) */ decisions?: DecisionsSnapshot; limits: { fiveHour: number | null; sevenDay: number | null }; at: number; lock?: LockState; /** shared queues that are busy or paused (10 Dec) */ queues?: QueueView[]; /** weekly usage forecast, when known (8 Dec) */ forecast?: Forecast }
 
-export type SessionKind = 'Planning' | 'Build from a plan' | 'Fix tests' | 'Overseer + workers' | 'Plain' | 'Review' | 'Investigate' | 'Pick up a handoff';
+export type SessionKind = 'Planning' | 'Build from a plan' | 'Fix tests' | 'Overseer + workers' | 'Plain' | 'Review' | 'Investigate' | 'Pick up a handoff' | 'Decisions';
 export type ModelChoice = 'fable' | 'opus' | 'sonnet';
 export interface NewSessionRequest {
   prompt: string; cwd: string; kind: SessionKind; name: string; planPath?: string; handoffPath?: string; workers?: number; group?: string;
@@ -159,6 +171,7 @@ export interface DashApi {
   /** To do (owner 10 Dec). onSend: quick capture asked for a new session with this text. */
   todo?: { list(): Promise<Todo[]>; op(o: TodoOp): Promise<Todo[]>; onChange(cb: (l: Todo[]) => void): () => void; onSend(cb: (t: { text: string; id?: string }) => void): () => void; send(text: string, id?: string): void; closeCapture(): void; onCaptureShow(cb: () => void): () => void;
     notes(): Promise<string>; setNotes(t: string): Promise<void>; onNotes(cb: (t: string) => void): () => void };
+  /** Decisions inbox (owner 10 Dec). */ decisions?: { answer(id: string, a: DecisionAnswer): Promise<{ ok: true } | { ok: false; reason: 'gone' | 'bad' }> };
   phone?: { code(): Promise<string>; list(): Promise<{ id: string; name: string; at: number; push: boolean }[]>; remove(id: string): Promise<void> };
   ui(): Promise<{ expanded: string[]; heights: Record<string, number>; setups: string[]; recentDirs: string[] }>;
   term: {

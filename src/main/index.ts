@@ -1,5 +1,5 @@
 import { fitFactor, isSmall, nextZoom } from './fit';
-import { appendFile, chmod, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, chmod, readFile, rename, writeFile } from 'node:fs/promises';
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, Notification, powerMonitor, powerSaveBlocker, screen } from 'electron';
 import { AlertWatcher, type Alert } from './alerts';
 import webpush from 'web-push';
@@ -7,7 +7,9 @@ import { Phones } from './phone/devices';
 import { startPhoneServer } from './phone/server';
 import { phoneStatus } from './phone/status';
 import { pushAll } from './phone/push';
-import type { AlertLevel, TodoOp } from '../shared/types';
+import type { AlertLevel, DecisionAnswer, TodoOp } from '../shared/types';
+import { answerDecision, namesMap, readDecisions } from './decisions';
+import { mkdirSync, watch as fsWatch } from 'node:fs';
 import { applyTodo } from '../shared/todos';
 import { AwayEngine } from './awayEngine';
 import { readFileSync } from 'node:fs';
@@ -269,6 +271,34 @@ app.whenReady().then(async () => {
   ipcMain.handle('todo:op', (_e, o: TodoOp) => todoOp(o));
   ipcMain.handle('todo:notes', () => store.get().todoNotes ?? '');
   ipcMain.handle('todo:notes:set', (e, t: string) => setNotes(String(t), e.sender));
+  // Decisions inbox (owner 10 Dec): the pile under ~/.claude/decisions is watched (plus a 30 s fallback), shown on the
+  // board and the phone, and answered from either. Session names go to dash-sessions.json for `decide` (live copy only).
+  const DECISIONS = process.env.DECIDE_DIR || join(HOME, '.claude/decisions');
+  const NAMES_FILE = process.env.DECIDE_NAMES || join(HOME, '.claude/dash-sessions.json');
+  let lastNames = '';
+  const refreshDecisions = () => {
+    try {
+      const names = namesMap(registry.snapshot().sessions);
+      registry.setDecisions(readDecisions(DECISIONS, names, Date.now()));
+      if (plan.writeSessionNames) {
+        const text = JSON.stringify(names);
+        if (text !== lastNames) {
+          lastNames = text;
+          void writeFile(`${NAMES_FILE}.tmp`, text).then(() => rename(`${NAMES_FILE}.tmp`, NAMES_FILE)).catch(() => {});
+        }
+      }
+    } catch { /* a bad pile never breaks the board */ }
+  };
+  let decisionsTimer: NodeJS.Timeout | null = null;
+  const refreshSoon = () => { if (decisionsTimer) return; decisionsTimer = setTimeout(() => { decisionsTimer = null; refreshDecisions(); }, 500); };
+  try { mkdirSync(join(DECISIONS, 'open'), { recursive: true }); fsWatch(join(DECISIONS, 'open'), refreshSoon).on('error', () => {}); } catch { /* the interval still runs */ }
+  setInterval(refreshDecisions, 30_000);
+  refreshDecisions();
+  ipcMain.handle('decisions:answer', (_e, id: string, a: DecisionAnswer) => {
+    const r = answerDecision(DECISIONS, String(id), { text: String(a?.text ?? ''), rule: !!a?.rule, undo: !!a?.undo, via: 'app' }, Date.now());
+    refreshDecisions();
+    return r;
+  });
   // Quick capture asked for a new session: the board comes to the front with New session filled in.
   ipcMain.on('todo:send', (_e, text: string, id?: string) => {
     capture?.hide();

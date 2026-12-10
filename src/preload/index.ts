@@ -18,6 +18,7 @@ const api: DashApi = {
     closeCapture: () => ipcRenderer.send('capture:close'),
     notes: () => ipcRenderer.invoke('todo:notes'), setNotes: t => ipcRenderer.invoke('todo:notes:set', t), onNotes: cb => on<string>('todo:notes', cb), onCaptureShow: cb => on<void>('capture:show', () => cb()),
   },
+  decisions: { answer: (id, a) => ipcRenderer.invoke('decisions:answer', id, a) },
   phone: { code: () => ipcRenderer.invoke('phone:code'), list: () => ipcRenderer.invoke('phone:list'), remove: id => ipcRenderer.invoke('phone:remove', id) },
   ui: () => ipcRenderer.invoke('ui'),
   // Asked once at start (the first send can land before the page listens), then kept current.

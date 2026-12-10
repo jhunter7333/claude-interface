@@ -22,3 +22,7 @@ test('owner 10 Dec: only the exact value 1 turns dev mode on', () => {
   expect(devPlan({ DASH_DEV: '0' }).dev).toBe(false);
   expect(devPlan({ DASH_DEV: '' }).dev).toBe(false);
 });
+test('owner 10 Dec: the dev copy never writes the session names file', () => {
+  expect(devPlan({}).writeSessionNames).toBe(true);
+  expect(devPlan({ DASH_DEV: '1' }).writeSessionNames).toBe(false);
+});
