@@ -254,19 +254,21 @@ app.whenReady().then(async () => {
   ipcMain.handle('away:state', () => away?.state() ?? null);
   ipcMain.handle('away:start', (_e, kind: 'out' | 'sleep') => away!.start(kind === 'sleep' ? 'sleep' : 'out'));
   ipcMain.handle('away:back', () => away!.back());
-  // To do (owner 10 Dec): one list in the app data; every window hears each change.
-  ipcMain.handle('todo:list', () => store.get().todos ?? []);
-  ipcMain.handle('todo:op', (_e, o: TodoOp) => {
+  // To do (owner 10 Dec): one list in the app data; every window hears each change, from the Mac or the phone.
+  const todoOp = (o: TodoOp) => {
     let next = store.get().todos ?? [];
     store.update(d => { d.todos = next = applyTodo(d.todos ?? [], o, Date.now(), () => randomUUID().slice(0, 8)); });
     for (const w of BrowserWindow.getAllWindows()) w.webContents.send('todo:changed', next);
     return next;
-  });
+  };
+  const setNotes = (t: string, from?: Electron.WebContents) => {
+    store.update(d => { d.todoNotes = t.slice(0, 100_000); });
+    for (const w of BrowserWindow.getAllWindows()) if (w.webContents !== from) w.webContents.send('todo:notes', store.get().todoNotes);
+  };
+  ipcMain.handle('todo:list', () => store.get().todos ?? []);
+  ipcMain.handle('todo:op', (_e, o: TodoOp) => todoOp(o));
   ipcMain.handle('todo:notes', () => store.get().todoNotes ?? '');
-  ipcMain.handle('todo:notes:set', (e, t: string) => {
-    store.update(d => { d.todoNotes = String(t).slice(0, 100_000); });
-    for (const w of BrowserWindow.getAllWindows()) if (w.webContents !== e.sender) w.webContents.send('todo:notes', store.get().todoNotes);
-  });
+  ipcMain.handle('todo:notes:set', (e, t: string) => setNotes(String(t), e.sender));
   // Quick capture asked for a new session: the board comes to the front with New session filled in.
   ipcMain.on('todo:send', (_e, text: string, id?: string) => {
     capture?.hide();
@@ -288,7 +290,9 @@ app.whenReady().then(async () => {
   if (!store.get().phone?.vapid) store.update(d => { (d.phone ??= { devices: [] }).vapid = webpush.generateVAPIDKeys(); });
   const vapid = store.get().phone!.vapid!;
   void startPhoneServer({ port: plan.phonePort, phones, publicKey: vapid.publicKey,
-    status: () => phoneStatus(registry.snapshot(), Date.now()), onHost: h => { if (h && store.get().phone?.host !== h) store.update(d => { d.phone!.host = h; }); } })
+    status: () => phoneStatus(registry.snapshot(), Date.now()),
+    todo: { get: () => ({ todos: (store.get().todos ?? []).filter(t => t.list !== 'done'), notes: store.get().todoNotes ?? '' }), op: o => { todoOp(o); }, notes: t => setNotes(t) },
+    onHost: h => { if (h && store.get().phone?.host !== h) store.update(d => { d.phone!.host = h; }); } })
     .catch(e => console.warn(`phone listener not started: ${e?.code ?? e}`));
   const push = (sub: { endpoint: string; keys: { p256dh: string; auth: string } }, payload: string) =>
     webpush.sendNotification(sub, payload, { TTL: 3600, urgency: 'high', vapidDetails: { subject: `https://${store.get().phone?.host || 'localhost'}`, ...vapid } });

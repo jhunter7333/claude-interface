@@ -29,27 +29,36 @@ const sessions: Session[] = [
   base('App Screens', { since: now - 34 * m, model: 'claude-sonnet-5-5', lastTest: { passed: 412, failed: 0 }, ctxPct: 48, weekPerHour: 0.8, branch: 'feature/screens',
     agents: [{ id: 'a', name: 'pint', type: 'x', since: now - 5 * m, endedAt: null, background: true }, { id: 'b', name: 'tests', type: 'x', since: now - 50 * m, endedAt: now - 40 * m, background: true }],
     progress: { done: 11, total: 14, label: 'Screen 12: Audit log', source: 'plan', since: now - 3 * 3_600_000, items: plan.map((t, i) => ({ n: String(i + 1), t: t, done: i < 11 })) },
-    summary: sum({ about: 'Builds the app's screens from the plan, one at a time, with tests.', now: '11 of 14 screens built and tested. Next: the last three.', done: ['Built 11 screens with tests', 'Fixed the broken links', 'Page loads under a second'], next: 'Build the last three screens, then a full test run.' }) }),
+    summary: sum({ about: 'Builds the app’s screens from the plan, one at a time, with tests.', now: '11 of 14 screens built and tested. Next: the last three.', done: ['Built 11 screens with tests', 'Fixed the broken links', 'Page loads under a second'], next: 'Build the last three screens, then a full test run.' }) }),
   base('Dashboard Card Fixes', { state: 'wait', waitsOn: 'Phone Alerts Widget', turnActive: false, since: now - 65 * m, project: 'Claude Interface',
     summary: sum({ about: 'Small fixes to the board cards.', now: 'Waits on Phone Alerts Widget to finish before rebuilding the app.', steps: [{ t: 'Fix the badge', done: true }, { t: 'Fix the footer', done: true }, { t: 'Rebuild', done: false }] }) }),
   base('Docs Review', { state: 'idle', turnActive: false, since: now - 120 * m, pushed: true, lastTest: { passed: 128, failed: 0 },
     summary: sum({ about: 'Reviews the docs.', now: 'All done: the docs are checked and the report is written.', finished: { did: ['Docs checked', 'Report written'], left: [], later: [{ t: 'Recheck the links next week', where: '' }] } }) }),
 ];
 const status = phoneStatus({ sessions, limits: { fiveHour: 12, sevenDay: 36 }, forecast: { runsOutAt: now + 9 * 3_600_000, resetsAt: now + 30 * 3_600_000, lasts: false } }, now);
+const todo = { notes: 'Launch: soft start on a Monday\nRenewal is on the 14th\nNames for the email series: Start Here / First Week', todos: [
+  { id: 'a', text: 'Finish the release checklist', list: 'today', at: now },
+  { id: 'b', text: 'Decide on the corrections report', list: 'today', at: now, sentTo: 'Docs Review', sentAt: now },
+  { id: 'c', text: 'Onboarding email series\n- three drafts from Claude\n- needs the new logo\n  - dark and light', list: 'inbox', at: now },
+  { id: 'd', text: 'Weekly cost summary', list: 'inbox', at: now },
+  { id: 'e', text: 'A much longer idea to check that wrapping works on a narrow phone screen without anything being cut off at the edge', list: 'inbox', at: now },
+] };
 const stub = `<script>Object.defineProperty(navigator,'standalone',{value:true});localStorage.setItem('dashToken','t');localStorage.setItem('dashSub','K');
-window.fetch=async()=>({ok:true,status:200,json:async()=>(${JSON.stringify(status)}),text:async()=>''});
+window.fetch=async(u)=>({ok:true,status:200,json:async()=>(String(u).startsWith('/todo')?${JSON.stringify(todo)}:${JSON.stringify(status)}),text:async()=>''});
+if(location.search.includes('edit'))addEventListener('load',()=>setTimeout(()=>{document.querySelector('.ti.inbox .more')?.click();setTimeout(()=>document.querySelector('[data-edit]')?.click(),150);},300));
+if(location.search.includes('open'))addEventListener('load',()=>setTimeout(()=>{document.querySelector('.ti.today .tick')?.click();setTimeout(()=>document.querySelector('.ti.inbox .more')?.click(),200);},300));
 Object.defineProperty(navigator,'serviceWorker',{value:{register(){},ready:Promise.resolve({pushManager:{getSubscription:async()=>({})}})}});window.Notification={permission:'granted'};</script>`;
 const html = page('K', '').replace('<head>', '<head>' + stub).replace(/\/icon\.png/g, `data:image/png;base64,${Buffer.from(ICON_PNG).toString("base64")}`);
 // Chrome won't size a window under ~500 px, so the page is pinned to 402 px (an iPhone 17's width), then cropped.
-const pinned = html.replace('</head>', '<style>html{width:402px;overflow:hidden}</style></head>');
-const views = [['List', '', 1500], ['Working', '#s=Client%20Corrections', 1800], ['Asking', '#s=Signup%20Speed%20Audit', 1300], ['Finished', '#s=Partners%20Review', 1100]] as const;
+const pinned = html.replace('</head>', '<style>html{width:402px;overflow:hidden}.undo{right:auto;width:374px}</style></head>');
+const views = [['List', '', 1500], ['To do', '#todo', 1500], ['To do menu', '?open#todo', 1500], ['To do edit', '?edit#todo', 1500], ['Working', '#s=App%20Screens', 1800], ['Asking', '#s=Speed%20Audit', 1300]] as const;
 const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 writeFileSync(join(out, 'phone.html'), pinned);
 views.forEach(([t, hash, h]) => {
-  const png = join(out, `phone-${t.toLowerCase()}.png`);
+  const png = join(out, `phone-${t.toLowerCase().replace(/ /g, '-')}.png`);
   execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--window-size=520,' + h, `--screenshot=${png}`, '--virtual-time-budget=3000', `file://${join(out, 'phone.html')}${hash}`], { stdio: 'ignore' });
 });
 writeFileSync(join(out, 'all.html'), `<body style="margin:0;background:#3a3d42;display:flex;gap:24px;padding:24px;align-items:flex-start;font:600 14px -apple-system">`
-  + views.map(([t]) => `<div><div style="color:#fff;margin-bottom:8px">${t}</div><div style="width:402px;overflow:hidden"><img src="phone-${t.toLowerCase()}.png" style="display:block"></div></div>`).join('') + '</body>');
-execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--window-size=1780,1880', `--screenshot=${join(out, 'phone.png')}`, '--virtual-time-budget=2000', `file://${join(out, 'all.html')}`], { stdio: 'ignore' });
+  + views.map(([t]) => `<div><div style="color:#fff;margin-bottom:8px">${t}</div><div style="width:402px;overflow:hidden"><img src="phone-${t.toLowerCase().replace(/ /g, '-')}.png" style="display:block"></div></div>`).join('') + '</body>');
+execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--window-size=2640,1880', `--screenshot=${join(out, 'phone.png')}`, '--virtual-time-budget=2000', `file://${join(out, 'all.html')}`], { stdio: 'ignore' });
 console.log('preview:', join(out, 'phone.png'));

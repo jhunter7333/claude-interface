@@ -1,17 +1,40 @@
-// The phone's read-only listener (owner 10 Dec): 127.0.0.1 only, reached from the phone through `tailscale serve`. Not the
-// hook server. Its only write saves a paired phone's push address; nothing here reaches a session.
+// The phone's listener (owner 10 Dec): 127.0.0.1 only, reached from the phone through `tailscale serve`. Not the hook
+// server. Its only writes save a paired phone's push address and change the to-do list and notes; nothing here reaches a session.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createHash } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import type { Phones, PhoneSub } from './devices';
+import type { Todo, TodoOp } from '../../shared/types';
 import { loader, manifest, page, sw, widget } from './page';
 import { ICON_PNG } from './icon';
 
-export interface PhoneServerOpts { port: number; phones: Phones; status: () => unknown; publicKey: string; /** The address the phone uses, seen when it pairs. */ onHost?: (host: string) => void }
+export interface PhoneServerOpts { port: number; phones: Phones; status: () => unknown; publicKey: string; /** The address the phone uses, seen when it pairs. */ onHost?: (host: string) => void;
+  /** To do on the phone (owner 10 Dec): today's 3, the inbox and the notes. */ todo?: { get(): { todos: Todo[]; notes: string }; op(o: TodoOp): void; notes(t: string): void } }
 
-const readBody = (q: IncomingMessage) => new Promise<string>((ok, fail) => {
+const MAX_TEXT = 2000, MAX_NOTES = 100_000;
+const isId = (x: unknown): x is string => typeof x === 'string' && /^[\w-]{1,40}$/.test(x);
+const isText = (x: unknown): x is string => typeof x === 'string' && x.trim().length > 0 && x.length <= MAX_TEXT;
+const isList = (x: unknown): x is 'today' | 'inbox' => x === 'today' || x === 'inbox';
+/** The only changes a phone may make, rebuilt field by field so nothing else gets through. Ticking deletes, as on the Mac. */
+export function phoneTodoOp(b: any): TodoOp | null {
+  if (!b || typeof b !== 'object') return null;
+  switch (b.op) {
+    case 'add': return isText(b.text) ? { op: 'add', text: b.text.trim(), list: isList(b.list) ? b.list : 'inbox' } : null;
+    case 'edit': return isId(b.id) && isText(b.text) ? { op: 'edit', id: b.id, text: b.text.trim() } : null;
+    case 'move': return isId(b.id) && isList(b.list) ? { op: 'move', id: b.id, list: b.list, ...(Number.isInteger(b.index) && b.index >= 0 && b.index < 1000 ? { index: b.index } : {}) } : null;
+    case 'remove': return isId(b.id) ? { op: 'remove', id: b.id } : null;
+    case 'restore': {
+      const t = b.todo;
+      if (!t || !isId(t.id) || !isText(t.text) || !isList(t.list) || !Number.isFinite(t.at) || !Number.isInteger(b.index) || b.index < 0 || b.index >= 1000) return null;
+      return { op: 'restore', todo: { id: t.id, text: t.text, list: t.list, at: t.at, ...(typeof t.sentTo === 'string' && t.sentTo.length <= 200 && Number.isFinite(t.sentAt) ? { sentTo: t.sentTo, sentAt: t.sentAt } : {}) }, index: b.index };
+    }
+    default: return null;
+  }
+}
+
+const readBody = (q: IncomingMessage, max = 8192) => new Promise<string>((ok, fail) => {
   let b = '';
-  q.on('data', c => { b += c; if (b.length > 8192) { fail(new Error('too big')); q.destroy(); } });
+  q.on('data', c => { b += c; if (b.length > max) { fail(new Error('too big')); q.destroy(); } });
   q.on('end', () => ok(b)); q.on('error', fail);
 });
 const json = (t: string) => { try { return JSON.parse(t); } catch { return null; } };
@@ -36,6 +59,20 @@ export function startPhoneServer(o: PhoneServerOpts): Promise<{ port: number; cl
       if (path === '/status') {
         if (m !== 'GET') return send(405, 'text/plain');
         return o.phones.check(token) ? send(200, 'application/json', JSON.stringify(o.status())) : send(401, 'text/plain', 'pair first');
+      }
+      if (path === '/todo' && o.todo) {
+        if (m !== 'GET' && m !== 'POST') return send(405, 'text/plain');
+        if (!o.phones.check(token)) return send(401, 'text/plain', 'pair first');
+        if (m === 'POST') { const op = phoneTodoOp(json(await readBody(q))); if (!op) return send(400, 'text/plain', 'bad'); o.todo.op(op); }
+        return send(200, 'application/json', JSON.stringify(o.todo.get()));
+      }
+      if (path === '/notes' && o.todo) {
+        if (m !== 'POST') return send(405, 'text/plain');
+        if (!o.phones.check(token)) return send(401, 'text/plain', 'pair first');
+        const b = json(await readBody(q, MAX_NOTES + 1000));
+        if (!b || typeof b.text !== 'string' || b.text.length > MAX_NOTES) return send(400, 'text/plain', 'bad');
+        o.todo.notes(b.text);
+        return send(204, 'text/plain');
       }
       if (path === '/pair') {
         if (m !== 'POST') return send(405, 'text/plain');

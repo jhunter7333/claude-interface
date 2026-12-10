@@ -66,18 +66,47 @@ body{margin:0;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-a
 p{color:var(--dim);line-height:1.5}input{all:unset;border:1px solid #333;padding:10px 12px;font-size:18px;letter-spacing:.3em;width:9em;color:var(--tx)}
 button{all:unset;display:inline-block;margin:12px 0;padding:10px 14px;border:1px solid #333;color:var(--tx);font-size:13px;cursor:pointer}button.go{border-color:var(--o);color:var(--o)}
 .err{color:var(--problem);font-size:13px}
+.tabs{display:flex;border:1px solid var(--edge);margin:0 0 12px}.tabs a{flex:1;text-align:center;padding:10px 0;font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-decoration:none}
+.tabs a.on{background:#1a1a1a;color:#fff;box-shadow:inset 0 -2px 0 var(--o)}.tabs i{font-style:normal;background:var(--o);color:#111;padding:1px 5px;margin-left:7px;font-weight:700}
+.td button{all:unset;cursor:pointer;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+.td textarea{all:unset;display:block;box-sizing:border-box;width:100%;min-height:22px;font:16px/22px -apple-system,system-ui,sans-serif;color:var(--tx);white-space:pre-wrap;overflow-wrap:anywhere}
+.td textarea::placeholder{color:#5a5a5a}
+.td .add{display:flex;gap:10px;align-items:flex-start;background:#0e0e0e;border:1px solid #333;padding:11px 12px}.td .add:focus-within{border-color:#666}
+.td .plus{flex:none;color:var(--o);font:600 17px/22px ui-monospace,Menlo,monospace}
+.td .addto{display:flex;gap:6px;align-items:center;margin:8px 0 0}
+.td .addto button,.td .acts button{font:11px ui-monospace,Menlo,monospace;padding:8px 12px;border:1px solid #333;color:#bbb;background:#151515}
+.td .addto button.on{border-color:var(--o);color:var(--o);background:#1d110b}.td .addto .go{margin-left:auto;background:var(--o);border-color:var(--o);color:#111;font-weight:700;padding:8px 18px}
+.td .ti{display:flex;gap:10px;align-items:flex-start;padding:12px 2px;border-bottom:1px solid #1b1b1b}
+.td .ti.today{background:#1a110c;border:1px solid #4a2414;padding:11px 10px;margin-bottom:6px}
+.td .n{flex:none;width:11px;font:700 14px/22px ui-monospace,Menlo,monospace;color:var(--o)}
+.td .tick{flex:none;width:22px;height:22px;border:1.5px solid #5e5e5e}
+.td .t{flex:1;min-width:0;display:flex;flex-direction:column;font-size:15px;line-height:22px;overflow-wrap:anywhere}
+.td .t .l2{color:#b8b8b8;font-size:14px;line-height:20px}
+.td .t .pt{position:relative;padding-left:14px;color:#c8c8c8;font-size:14px;line-height:20px}.td .t .pt:before{content:"";position:absolute;left:3px;top:8px;width:4px;height:4px;background:#777}
+.td .t .pt.sub{margin-left:14px}.td .t .pt.sub:before{background:none;border:1px solid #666;width:3px;height:3px}
+.td .t .sent{font:11px/16px ui-monospace,Menlo,monospace;color:var(--busy);margin-top:3px}
+.td .more{flex:none;width:28px;height:22px;text-align:center;color:#8a8a8a;font:700 16px/18px -apple-system,system-ui,sans-serif;letter-spacing:1px}
+.td .ti.open{border-bottom:0;padding-bottom:8px}.td .ti.today.open{padding-bottom:11px}
+.td .acts{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px 32px;border-bottom:1px solid #1b1b1b}.td .ti.today + .acts{border:0;padding:2px 0 10px 32px}
+.td .acts .del{color:#f08a80;border-color:#4a2020}
+.td .edit textarea{background:#0a0a0a;border:1px solid #555;padding:8px 10px;margin-bottom:8px}
+.td .notes{background:#0e0e0e;border:1px solid var(--edge);padding:11px 12px;min-height:132px}.td .notes:focus{border-color:#666}
+.td .sec{display:flex;justify-content:space-between}.td .sec em{font-style:normal;color:var(--dim2);text-transform:none;letter-spacing:0}
+.td .empty{margin:2px 2px 6px}
+.undo{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1e1e1e;border:1px solid #3a3a3a;padding:11px 12px;font:12px ui-monospace,Menlo,monospace;color:#ddd;z-index:5}
+.undo span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.undo button{all:unset;flex:none;color:var(--o);padding:2px 6px;cursor:pointer}
 </style></head><body>
 <section id="install" hidden><div class="top"><b>Sessions</b></div><p>In Safari, tap Share, then <b>Add to Home Screen</b>. Open Sessions from the Home Screen.</p></section>
 <section id="pair" hidden><div class="top"><b>Sessions</b></div><p>On the Mac, click <b>Add phone</b> next to Alerts in the top bar and type the code here.</p>
 <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000"><br><button class="go" id="pairb">Pair</button><div id="perr" class="err"></div></section>
 <section id="allow" hidden><p>Alerts reach this phone when a session needs you.</p><button class="go" id="allowb">Allow notifications</button><div id="aerr" class="err"></div></section>
-<main id="view"></main><div id="meta" class="meta"></div>
+<main id="view"></main><div id="meta" class="meta"></div><div id="undo" class="undo" hidden><span id="undot"></span><button id="undob">Undo</button></div>
 <script>
 const $ = id => document.getElementById(id), KEY = '${publicKey}', VER = '${ver}';
 // A newer page on the Mac: reload, so changes arrive without re-adding it (owner 10 Dec).
 async function fresh() { try { const v = await (await fetch('/version', { cache: 'no-store' })).text(); if (VER && v && v !== VER) { location.reload(); return false; } } catch {} return true; }
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-let token = localStorage.getItem('dashToken'), data = null;
+let token = localStorage.getItem('dashToken'), data = null, todo = null;
 const show = (id, on) => { $(id).hidden = !on; };
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clock = t => { const d = new Date(t), h = d.getHours(); return (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); };
@@ -107,7 +136,7 @@ function listView(d) {
     const pct = s.progress && s.progress.total ? Math.round(100 * s.progress.done / s.progress.total) : null;
     return '<a class="card ' + tone + '" href="#s=' + encodeURIComponent(s.id) + '"><div class="hd"><div class="who"><div class="nm">' + esc(s.name) + '</div></div><span class="badge">' + esc(c.badge || s.state) + ' · ' + ago(s.since) + '</span></div>'
       + (line ? '<div class="ln">' + esc(line) + '</div>' : '') + (pct != null ? '<div class="bar"><i style="width:' + pct + '%"></i></div>' : '') + '</a>'; };
-  return '<div class="top"><b>Sessions</b><span>' + clock(d.at) + '</span></div>'
+  return '<div class="top"><b>Sessions</b><span>' + clock(d.at) + '</span></div>' + tabs(false)
     + '<div class="stats"><div class="stat' + (needs.length ? ' o' : '') + '"><b>' + needs.length + '</b><span>Need you</span></div><div class="stat"><b>' + d.sessions.length + '</b><span>Running</span></div>'
     + '<div class="stat"><b>' + (u.weekPct == null ? '—' : Math.round(u.weekPct) + '%') + '</b><span>Week' + (usageLine(u) ? ' · ' + usageLine(u) : '') + '</span></div></div>'
     + (needs.length ? '<div class="sec o">Needs you · ' + needs.length + '</div>' + needs.map(card).join('') : '')
@@ -143,7 +172,80 @@ function detailView(s) {
   if (c.details && c.details.length) h += '<div class="pn"><div class="ph"><span>Details</span></div><div class="kv">' + c.details.map(([k, v, w]) => '<span>' + esc(k) + '</span><span class="' + (w || '') + '">' + esc(v) + '</span>').join('') + '</div></div>';
   return h;
 }
+
+// To do on the phone (owner 10 Dec): today's 3, the inbox and free notes, kept in step with the Mac drawer. Ticking deletes, with Undo.
+const NL = String.fromCharCode(10);
+let addTo = 'inbox', tdOpen = null, tdEdit = null, notesDirty = false, notesTimer = null, undoItem = null, undoTimer = null;
+const tabs = onTodo => '<div class="tabs"><a href="#"' + (onTodo ? '' : ' class="on"') + '>Sessions</a><a href="#todo"' + (onTodo ? ' class="on"' : '') + '>To do' + (todo && todo.todos.length ? '<i>' + todo.todos.length + '</i>' : '') + '</a></div>';
+const lines = t => String(t).split(NL).map((l, i) => { const s = l.trimStart(), sub = l.length - s.length >= 2;
+  if (/^[-*•] /.test(s)) return '<span class="pt' + (sub ? ' sub' : '') + '">' + esc(s.slice(2)) + '</span>';
+  return s ? '<span class="' + (i ? 'l2' : 'l1') + '">' + esc(l) + '</span>' : ''; }).join('');
+function todoItem(t, i, list) {
+  const id = esc(t.id);
+  let h = '<div class="ti ' + list + (tdOpen === t.id && tdEdit !== t.id ? ' open' : '') + '">' + (list === 'today' ? '<span class="n">' + (i + 1) + '</span>' : '') + '<button class="tick" data-tick="' + id + '" aria-label="Done"></button>';
+  if (tdEdit === t.id) h += '<div class="t edit"><textarea id="tded" rows="1">' + esc(t.text) + '</textarea><div class="addto"><button data-save="' + id + '" class="go" style="margin:0">Save</button><button data-cancel="1">Cancel</button></div></div></div>';
+  else h += '<div class="t" data-more="' + id + '">' + lines(t.text) + (t.sentTo ? '<span class="sent">→ sent to ' + esc(t.sentTo) + '</span>' : '') + '</div><button class="more" data-more="' + id + '" aria-label="More">···</button></div>';
+  if (tdOpen === t.id && tdEdit !== t.id) h += '<div class="acts">' + (list === 'today' ? '<button data-move="inbox" data-id="' + id + '">↓ To inbox</button>' : (todo.todos.filter(x => x.list === 'today').length < 3 ? '<button data-move="today" data-id="' + id + '">↑ To today</button>' : ''))
+    + '<button data-edit="' + id + '">Edit</button><button class="del" data-tick="' + id + '">Delete</button></div>';
+  return h;
+}
+function todoLists() {
+  const today = todo.todos.filter(t => t.list === 'today'), inbox = todo.todos.filter(t => t.list === 'inbox');
+  return '<div class="sec o"><span>Today\\'s 3</span><em>' + today.length + ' of 3</em></div>' + (today.length ? today.map((t, i) => todoItem(t, i, 'today')).join('') : '<div class="empty">Nothing for today yet. Add one, or tap ··· on an inbox item.</div>')
+    + '<div class="sec"><span>Inbox · ' + inbox.length + '</span></div>' + (inbox.length ? inbox.map((t, i) => todoItem(t, i, 'inbox')).join('') : '<div class="empty">Ideas and next steps go here.</div>');
+}
+const grow = el => { if (el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; } };
+function todoShell() {
+  return '<div class="top"><b>Sessions</b><span id="tdclock"></span></div>' + '<div id="tdtabs">' + tabs(true) + '</div>'
+    + '<div class="td"><div class="add"><span class="plus">+</span><textarea id="tdin" rows="1" placeholder="Add an idea or a to-do…"></textarea></div>'
+    + '<div class="addto"><button data-to="today">Today</button><button data-to="inbox">Inbox</button><button class="go" id="tdadd">Add</button></div>'
+    + '<div id="tdl"></div><div class="sec"><span>Notes</span><em id="nst"></em></div><textarea id="notes" class="notes" placeholder="Anything that isn\\'t a to-do: thoughts, links, names, numbers…"></textarea></div>';
+}
+function drawTodo() {
+  if (!$('tdl')) { $('view').innerHTML = todoShell(); grow($('notes')); }
+  document.querySelectorAll('[data-to]').forEach(b => b.classList.toggle('on', b.dataset.to === addTo));
+  $('tdtabs').innerHTML = tabs(true);
+  if (data) $('tdclock').textContent = clock(data.at);
+  if (!todo) { $('tdl').innerHTML = '<div class="empty">Loading…</div>'; return; }
+  if (!tdEdit) $('tdl').innerHTML = todoLists();
+  const n = $('notes'); if (n && document.activeElement !== n && !notesDirty) { n.value = todo.notes || ''; grow(n); }
+}
+async function todoCall(path, body) {
+  const r = await api(path, { method: 'POST', body: JSON.stringify(body) });
+  if (r.status === 401) { unpair(); return null; }
+  if (!r.ok) throw new Error(String(r.status));
+  return path === '/todo' ? r.json() : null;
+}
+async function todoDo(body) { try { const d = await todoCall('/todo', body); if (d) { todo = d; drawTodo(); } } catch { $('meta').textContent = "Couldn't save. Is Tailscale on?"; } }
+function tickItem(id) {
+  const t = todo.todos.find(x => x.id === id); if (!t) return;
+  undoItem = { todo: t, index: todo.todos.filter(x => x.list === t.list).indexOf(t) };
+  tdOpen = null; todoDo({ op: 'remove', id });
+  $('undot').textContent = 'Removed “' + t.text.split(NL)[0].slice(0, 40) + '”'; show('undo', true);
+  clearTimeout(undoTimer); undoTimer = setTimeout(() => { show('undo', false); undoItem = null; }, 7000);
+}
+$('undob').onclick = () => { if (undoItem) todoDo({ op: 'restore', todo: undoItem.todo, index: undoItem.index }); undoItem = null; show('undo', false); };
+$('view').addEventListener('click', e => {
+  const b = e.target.closest('[data-tick],[data-more],[data-move],[data-edit],[data-save],[data-cancel],[data-to],#tdadd'); if (!b) return;
+  const d = b.dataset;
+  if (d.to) { addTo = d.to; drawTodo(); }
+  else if (b.id === 'tdadd') { const v = $('tdin').value.trim(); if (!v) return; $('tdin').value = ''; grow($('tdin')); todoDo({ op: 'add', text: v, list: addTo }); }
+  else if (d.tick) tickItem(d.tick);
+  else if (d.more) { tdOpen = tdOpen === d.more ? null : d.more; drawTodo(); }
+  else if (d.move) { tdOpen = null; todoDo({ op: 'move', id: d.id, list: d.move }); }
+  else if (d.edit) { tdEdit = d.edit; tdOpen = null; $('tdl').innerHTML = todoLists(); const t = $('tded'); grow(t); t.focus(); }
+  else if (d.save) { const v = $('tded').value.trim(); tdEdit = null; if (v) todoDo({ op: 'edit', id: d.save, text: v }); else drawTodo(); }
+  else if (d.cancel) { tdEdit = null; drawTodo(); }
+});
+$('view').addEventListener('input', e => {
+  const t = e.target; if (t.tagName === 'TEXTAREA') grow(t);
+  if (t.id !== 'notes') return;
+  notesDirty = true; $('nst').textContent = 'saving…'; clearTimeout(notesTimer);
+  notesTimer = setTimeout(async () => { const v = t.value; try { await todoCall('/notes', { text: v }); if (todo) todo.notes = v; notesDirty = false; $('nst').textContent = 'saved'; } catch { $('nst').textContent = 'not saved'; } }, 700);
+});
+async function loadTodo() { try { const r = await api('/todo'); if (r.ok) todo = await r.json(); } catch {} }
 function draw() {
+  if (location.hash === '#todo') { drawTodo(); $('meta').textContent = data ? 'Updated ' + clock(data.at) : ''; return; }
   if (!data) return;
   const id = decodeURIComponent((location.hash.match(/s=([^&]*)/) || [])[1] || '');
   const s = id && data.sessions.find(x => x.id === id);
@@ -155,7 +257,7 @@ async function load() {
   try {
     const r = await api('/status');
     if (r.status === 401) return unpair();
-    data = await r.json(); draw();
+    data = await r.json(); await loadTodo(); draw();
   } catch { $('meta').textContent = "Can't reach the Mac. Is Tailscale on?"; }
 }
 async function render() {

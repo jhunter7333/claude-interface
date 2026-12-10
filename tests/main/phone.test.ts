@@ -120,3 +120,33 @@ test('Phone push (10 Dec): goes to every paired phone; a gone address is dropped
   expect(sent).toEqual([`https://x/a {"id":"S","title":"DOOR2","body":"Your turn"}`, `https://x/b {"id":"S","title":"DOOR2","body":"Your turn"}`]);
   expect(p.list().map(d => d.push)).toEqual([true, false]);
 });
+
+test('Phone to do (10 Dec): needs a paired token; only to-do changes are accepted, checked field by field', async () => {
+  const p = new Phones(mem());
+  const token = p.pair(p.newCode(), 'iPhone')!;
+  const ops: unknown[] = []; let notes = 'old';
+  const s = await startPhoneServer({ port: 0, phones: p, status: () => phoneStatus(board([mk('A')]), 0), publicKey: 'PUB',
+    todo: { get: () => ({ todos: [{ id: 'a1', text: 'Ship it', list: 'today', at: 1 }], notes }), op: o => { ops.push(o); }, notes: t => { notes = t; } } });
+  close = s.close;
+  const go = (path: string, init: RequestInit = {}) => fetch(`http://127.0.0.1:${s.port}${path}`, init);
+  const post = (path: string, body: unknown, tok: string | null = token) => go(path, { method: 'POST', headers: tok ? { 'x-dash-token': tok } : {}, body: JSON.stringify(body) });
+  expect((await go('/todo')).status).toBe(401);
+  const got = await (await go('/todo', { headers: { 'x-dash-token': token } })).json();
+  expect(got).toEqual({ todos: [{ id: 'a1', text: 'Ship it', list: 'today', at: 1 }], notes: 'old' });
+  expect((await post('/todo', { op: 'add', text: 'x' }, null)).status).toBe(401);
+  expect((await post('/todo', { op: 'add', text: '  New idea\n- one ', list: 'today' })).status).toBe(200);
+  expect((await post('/todo', { op: 'remove', id: 'a1' })).status).toBe(200);
+  expect((await post('/todo', { op: 'move', id: 'a1', list: 'inbox', index: 2 })).status).toBe(200);
+  expect((await post('/todo', { op: 'restore', todo: { id: 'a1', text: 'Ship it', list: 'today', at: 1, evil: 1 }, index: 0 })).status).toBe(200);
+  expect(ops).toEqual([{ op: 'add', text: 'New idea\n- one', list: 'today' }, { op: 'remove', id: 'a1' }, { op: 'move', id: 'a1', list: 'inbox', index: 2 },
+    { op: 'restore', todo: { id: 'a1', text: 'Ship it', list: 'today', at: 1 }, index: 0 }]);
+  // Anything else is refused and changes nothing.
+  for (const bad of [{ op: 'tick', id: 'a1', done: true }, { op: 'sent', id: 'a1', name: 'x' }, { op: 'add', text: '' }, { op: 'add', text: 'x'.repeat(2001) },
+    { op: 'move', id: 'a1', list: 'done' }, { op: 'remove', id: '../../x' }, { op: 'edit', id: 'a1', text: 5 }, null, 'add'])
+    expect((await post('/todo', bad)).status).toBe(400);
+  expect(ops).toHaveLength(4);
+  expect((await post('/notes', { text: 'new notes' })).status).toBe(204);
+  expect(notes).toBe('new notes');
+  expect((await post('/notes', { text: 7 })).status).toBe(400);
+  expect((await go('/todo', { method: 'PUT', headers: { 'x-dash-token': token } })).status).toBe(405);
+});
