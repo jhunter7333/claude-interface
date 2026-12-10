@@ -175,7 +175,7 @@ test('owner 10 Dec: a rule answer says to add it to the rulebook', async () => {
 test('owner 10 Dec: deliver is silent for other sessions, no pile or bad input', async () => {
   const id = idOf((await ask()).out);
   fromApp(id, {});
-  for (const r of [await hook('sess-B', 'Stop'), await hook('sess-A', 'UserPromptSubmit'), await run(['deliver'], 'x', undefined, 'not json'), await run(['deliver'], 'x', undefined, '')]) {
+  for (const r of [await hook('sess-B', 'Stop'), await hook('sess-A', 'SessionStart'), await run(['deliver'], 'x', undefined, 'not json'), await run(['deliver'], 'x', undefined, '')]) {
     expect(r.code).toBe(0);
     expect(r.out).toBe('');
   }
@@ -194,4 +194,129 @@ test('owner 10 Dec: an answer the Decisions session already delivered is not sen
 test('owner 10 Dec: a question-box log is never delivered back', async () => {
   await run(['log', 'Spend?', 'yes'], 'sess-A');
   expect((await hook('sess-A', 'Stop')).out).toBe('');
+});
+
+const hookWith = (extra: object, ev = 'PostToolUse', sid = 'sess-A') => run(['deliver'], 'x', undefined, JSON.stringify({ session_id: sid, hook_event_name: ev, ...extra }));
+
+test('owner 10 Dec: deliver ignores subagent and mod tool calls', async () => {
+  const id = idOf((await ask()).out);
+  fromApp(id, {});
+  expect((await hookWith({ agent_id: 'a1' })).out).toBe('');
+  expect((await hookWith({ tool_use_id: 'toolu_plugin_abc' })).out).toBe('');
+  expect(read('answered', `${id}.json`).answer.delivered).toEqual([]);
+  expect((await hookWith({ tool_use_id: 'toolu_01' })).out).toContain('Weekly');
+});
+
+test('owner 10 Dec: UserPromptSubmit delivers as additionalContext', async () => {
+  const id = idOf((await ask()).out);
+  fromApp(id, {});
+  const o = JSON.parse((await hookWith({}, 'UserPromptSubmit')).out);
+  expect(o.hookSpecificOutput.hookEventName).toBe('UserPromptSubmit');
+  expect(o.hookSpecificOutput.additionalContext).toContain('Weekly');
+});
+
+test('owner 10 Dec: two hooks at once hand the answer over once', async () => {
+  const id = idOf((await ask()).out);
+  fromApp(id, {});
+  const rs = await Promise.all([hookWith({}), hookWith({}), hookWith({}, 'UserPromptSubmit'), hookWith({}, 'PostToolUse')]);
+  expect(rs.filter(r => r.out.includes('Weekly'))).toHaveLength(1);
+  expect(read('answered', `${id}.json`).answer.delivered).toEqual(['sess-A']);
+});
+
+test('owner 10 Dec: Stop does not block when the session asks the owner something, or when already continuing', async () => {
+  const id = idOf((await ask()).out);
+  fromApp(id, {});
+  expect((await hookWith({ last_assistant_message: 'Done with part one.\n\nShall I push it?' }, 'Stop')).out).toBe('');
+  expect((await hookWith({ stop_hook_active: true, last_assistant_message: 'Done.' }, 'Stop')).out).toBe('');
+  const tp = join(root, 't.jsonl');
+  writeFileSync(tp, JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'Which one would you like?' }] } }) + '\n');
+  expect((await hookWith({ transcript_path: tp }, 'Stop')).out).toBe('');
+  expect(read('answered', `${id}.json`).answer.delivered).toEqual([]);
+  expect((await hookWith({}, 'UserPromptSubmit')).out).toContain('Weekly');
+  const id2 = idOf((await ask('Another?')).out);
+  fromApp(id2, {});
+  expect(JSON.parse((await hookWith({ last_assistant_message: 'All finished.' }, 'Stop')).out).decision).toBe('block');
+});
+
+test('owner 10 Dec: asksOwner here is the same test the board uses', async () => {
+  const { asksOwner } = await import('../../src/renderer/status');
+  const src = readFileSync(DECIDE, 'utf8');
+  const body = /function asksOwner\(text\) \{[\s\S]*?\n\}/.exec(src)![0];
+  const mine = new Function(`${body}; return asksOwner;`)() as (t: string) => boolean;
+  for (const t of ['Shall I push?', 'All done.', 'Say go when ready.', 'If you want X, say so.', 'Done.\n\nYour call.', '', 'Do you want me to carry on?']) expect(mine(t)).toBe(asksOwner(t));
+});
+
+test('owner 10 Dec: the note says what was done and how to undo, and splits first asker from joiners', async () => {
+  const id = idOf((await run(['ask', 'Which cadence?', '--rec', 'Daily', '--undo', 'revert commit abc', '--went-ahead', '--lasting'], 'sess-A')).out);
+  await run(['join', id], 'sess-B');
+  fromApp(id, { undo: true, text: 'Weekly', rule: true });
+  const a = JSON.parse((await hookWith({}, 'PostToolUse', 'sess-A')).out).hookSpecificOutput.additionalContext;
+  expect(a).toContain('You went ahead with: Daily');
+  expect(a).toContain('revert commit abc');
+  expect(a).toContain('undo what you did');
+  expect(a).toContain('already pushed, promoted, or others built on it, ask the owner in your question box');
+  expect(a).toContain('product-rules.md');
+  const b = JSON.parse((await hookWith({}, 'PostToolUse', 'sess-B')).out).hookSpecificOutput.additionalContext;
+  expect(b).toContain('Answer: Weekly');
+  expect(b).not.toContain('undo what you did');
+  expect(b).not.toContain('product-rules.md');
+});
+
+test('owner 10 Dec: deliver only scans the last 14 days', async () => {
+  const id = idOf((await ask()).out);
+  fromApp(id, {});
+  const old = '20200101-0900-abcd';
+  const d = read('answered', `${id}.json`);
+  writeFileSync(join(root, 'store/answered', `${old}.json`), JSON.stringify({ ...d, id: old, question: 'Ancient?' }));
+  const o = (await hookWith({})).out;
+  expect(o).toContain(id);
+  expect(o).not.toContain('Ancient');
+});
+
+test('owner 10 Dec: ask adds --rec as the first option when no option matches it', async () => {
+  const r = await run(['ask', 'Q?', '--rec', 'Hourly', '--option', 'Daily (cheap)', '--option', 'Weekly', '--went-ahead']);
+  expect(read('open', files('open')[0]).options).toEqual(['Hourly', 'Daily (cheap)', 'Weekly']);
+  await run(['ask', 'Q2?', '--rec', 'daily', '--option', 'Daily (cheap)', '--went-ahead']);
+  const two = files('open').map(f => read('open', f)).find(d => d.question === 'Q2?');
+  expect(two.options).toEqual(['Daily (cheap)']);
+  expect(r.code).toBe(0);
+});
+
+test('owner 10 Dec: join after an answer adds the asker to the answered item and prints the answer', async () => {
+  const id = idOf((await ask()).out);
+  fromApp(id, {});
+  const r = await run(['join', id], 'sess-B');
+  expect(r.code).toBe(0);
+  expect(r.out).toContain('Weekly');
+  expect(read('answered', `${id}.json`).askers.map((a: any) => a.sessionId)).toContain('sess-B');
+  expect(files('open')).toHaveLength(0);
+  const d = read('answered', `${id}.json`);
+  mkdirSync(join(root, 'store/open'), { recursive: true });
+  writeFileSync(join(root, 'store/open', `${id}.json`), JSON.stringify(d));
+  expect(JSON.parse((await run(['list', '--open', '--json'])).out)).toEqual([]);
+  expect(files('open')).toHaveLength(0);
+});
+
+test('owner 10 Dec: many joins at once lose nobody', async () => {
+  const id = idOf((await ask()).out);
+  await Promise.all(['b', 'c', 'd', 'e', 'f', 'g'].map(s => run(['join', id], `sess-${s}`)));
+  expect(read('open', `${id}.json`).askers).toHaveLength(7);
+});
+
+test('owner 10 Dec: check matches by most words, ignores filler, shows age and who asked', async () => {
+  writeFileSync(names, JSON.stringify({ 'sess-A': { name: 'Menus work', live: true } }));
+  const id = idOf((await run(['ask', 'Should the nightly cache purge run at 3am?', '--rec', 'yes', '--why', 'saves disk', '--went-ahead'])).out);
+  const r = await run(['check', 'is the nightly cache purge okay at all']);
+  expect(r.out).toContain(id);
+  expect(r.out).toMatch(/asked \d+m ago by Menus work/);
+  expect((await run(['check', 'nightly banana helicopter'])).out).toMatch(/No match/);
+  expect((await run(['check', 'purge'])).out).toContain(id);
+});
+
+test('owner 10 Dec: list numbers went-ahead first, then skipped', async () => {
+  await ask('Skipped one?', ['--skipped']);
+  await ask('Went one?', ['--went-ahead']);
+  const out = (await run(['list', '--open'])).out;
+  expect(out.indexOf('Went one?')).toBeLessThan(out.indexOf('Skipped one?'));
+  expect(out).toMatch(/1\. \[\S+\] Went one\?/);
 });
