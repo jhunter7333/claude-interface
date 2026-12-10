@@ -1,6 +1,8 @@
+import { spawnSync } from 'node:child_process';
+import { copyFileSync } from "node:fs";
 import { describe, test, expect, afterAll } from 'vitest';
 import { startHookServer } from '../../src/main/hooks/server';
-import { patchSettings, patchStatusline, HOOK_EVENTS, hookCommand } from '../../src/main/hooks/install';
+import { patchSettings, patchStatusline, HOOK_EVENTS, hookCommand, DECIDE_COMMAND } from '../../src/main/hooks/install';
 import type { SourceEvent } from '../../src/shared/types';
 
 const owner = {
@@ -57,16 +59,45 @@ describe('patchSettings', () => {
 });
 
 describe('decide deliver hook (owner 10 Dec)', () => {
-  const count = (s: any, ev: string) => (s.hooks[ev] ?? []).filter((m: any) => m.hooks.some((h: any) => /decide deliver/.test(String(h.command)))).length;
-  test('owner 10 Dec: install adds decide deliver on PostToolUse and Stop once', () => {
+  const count = (s: any, ev: string) => (s.hooks[ev] ?? []).filter((m: any) => m.hooks.some((h: any) => /decide-hook\.sh/.test(String(h.command)))).length;
+  test('owner 10 Dec: install adds the decide wrapper on PostToolUse, Stop and UserPromptSubmit once', () => {
     const twice = patchSettings(patchSettings(owner, 47821, 'tok'), 47821, 'tok') as any;
-    expect(count(twice, 'PostToolUse')).toBe(1);
-    expect(count(twice, 'Stop')).toBe(1);
-    for (const ev of HOOK_EVENTS) if (ev !== 'PostToolUse' && ev !== 'Stop') expect(count(twice, ev)).toBe(0);
+    for (const ev of ['PostToolUse', 'Stop', 'UserPromptSubmit']) expect(count(twice, ev)).toBe(1);
+    for (const ev of HOOK_EVENTS) if (!['PostToolUse', 'Stop', 'UserPromptSubmit'].includes(ev)) expect(count(twice, ev)).toBe(0);
     // every other hook stays
     expect(twice.hooks.Stop[0].hooks[0].command).toBe('~/.claude/speak-on-stop.sh');
     expect(twice.hooks.PreToolUse[0]).toEqual(owner.hooks.PreToolUse[0]);
     expect(twice.hooks.Stop.filter((m: any) => m.hooks.some((h: any) => String(h.command).includes('127.0.0.1:47821/hook')))).toHaveLength(1);
+  });
+  test('owner 10 Dec: the command is an absolute path to the wrapper, not a PATH lookup', () => {
+    expect(DECIDE_COMMAND).toMatch(/^'\/.*\/bin\/decide-hook\.sh'$/);
+  });
+  test('owner 10 Dec: the old decide deliver entry is replaced, not kept', () => {
+    const old = { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'decide deliver 2>/dev/null || true', timeout: 5 }] }], PostToolUse: [{ hooks: [{ type: 'command', command: 'decide deliver 2>/dev/null || true', timeout: 5 }] }] } };
+    const out = patchSettings(old, 47821, 'tok') as any;
+    expect(JSON.stringify(out)).not.toContain('decide deliver');
+    expect(count(out, 'Stop')).toBe(1);
+    expect(count(out, 'PostToolUse')).toBe(1);
+  });
+});
+
+describe('decide-hook.sh (owner 10 Dec)', () => {
+  const sh = join(__dirname, '../../bin/decide-hook.sh');
+  const run = (env: Record<string, string>, stdin: string) => spawnSync('/bin/sh', [sh], { input: stdin, encoding: 'utf8', env: { PATH: '/usr/bin:/bin', HOME: env.HOME ?? process.env.HOME!, ...env } });
+  test('owner 10 Dec: runs with a bare PATH and always exits 0', () => {
+    const r = run({ DECIDE_DIR: mkdtempSync(join(tmpdir(), 'dh-')) }, JSON.stringify({ session_id: 's', hook_event_name: 'Stop' }));
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe('');
+  });
+  test('owner 10 Dec: a failure leaves one line in deliver.log', () => {
+    const lone = mkdtempSync(join(tmpdir(), 'dh-lone-'));
+    copyFileSync(sh, join(lone, 'decide-hook.sh'));
+    const dir = join(lone, 'store');
+    const r = spawnSync('/bin/sh', [join(lone, 'decide-hook.sh')], { input: '{}', encoding: 'utf8', env: { PATH: '/usr/bin:/bin', HOME: lone, DECIDE_DIR: dir } });
+    expect(r.status).toBe(0);
+    const lines = readFileSync(join(dir, 'deliver.log'), 'utf8').trim().split('\n');
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('decide.cjs not found');
   });
 });
 

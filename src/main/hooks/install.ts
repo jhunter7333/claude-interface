@@ -14,12 +14,16 @@ export function hookCommand(port: number, token: string, bind?: string): string 
 }
 
 /** Decisions inbox (owner 10 Dec): `decide deliver` hands each new answer to the session that asked, on these two events. */
-export const DECIDE_EVENTS = ['PostToolUse', 'Stop'] as const;
-export const DECIDE_COMMAND = 'decide deliver 2>/dev/null || true';
-const isDecide = (h: any) => typeof h?.command === 'string' && /\bdecide deliver\b/.test(h.command);
+export const DECIDE_EVENTS = ['PostToolUse', 'Stop', 'UserPromptSubmit'] as const;
+/** An absolute path to the repo's sh wrapper: it finds node itself and logs a failure to ~/.claude/decisions/deliver.log. */
+export const decideHookPath = (home = homedir()) => process.env.DECIDE_HOOK || join(home, 'Code/Claude Interface/bin/decide-hook.sh');
+export const decideCommand = (home = homedir()) => `'${decideHookPath(home).replace(/'/g, `'\\''`)}'`;
+export const DECIDE_COMMAND = decideCommand();
+// The old entry (`decide deliver 2>/dev/null || true`) is still recognised so install replaces it.
+const isDecide = (h: any) => typeof h?.command === 'string' && (/\bdecide deliver\b/.test(h.command) || /decide-hook\.sh/.test(h.command));
 
-/** Pure: adds our http hook to every event (and `decide deliver` to two), keeping every other hook. Idempotent. */
-export function patchSettings(settings: object, port: number, token: string): object {
+/** Pure: adds our http hook to every event (and the `decide` wrapper to three), keeping every other hook. Idempotent. */
+export function patchSettings(settings: object, port: number, token: string, decideCmd: string = DECIDE_COMMAND): object {
   const s: any = structuredClone(settings);
   s.hooks ??= {};
   for (const ev of HOOK_EVENTS) {
@@ -28,7 +32,7 @@ export function patchSettings(settings: object, port: number, token: string): ob
   }
   for (const ev of DECIDE_EVENTS) {
     const kept = (s.hooks[ev] ?? []).filter((m: any) => !(m.hooks ?? []).some(isDecide));
-    s.hooks[ev] = [...kept, { hooks: [{ type: 'command', command: DECIDE_COMMAND, timeout: 5 }] }];
+    s.hooks[ev] = [...kept, { hooks: [{ type: 'command', command: decideCmd, timeout: 5 }] }];
   }
   return s;
 }
