@@ -38,9 +38,9 @@ const sessions: Session[] = [
 const h = 3_600_000;
 const dv = (id: string, x: object) => ({ id, topic: 'menus', options: [] as string[], lasting: false, askedBy: ['Partners ticks'], askedAt: now - 3 * h, ...x });
 const decisionItems = [
-  dv('a', { question: 'Brand named only in the bio: ticked or unticked card?', recommend: 'Unticked card', action: 'went-ahead', lasting: true, options: ['Unticked card (Shown, but not confirmed)', 'Ticked card (Shown as a confirmed partner)', 'Leave it out (One fewer partner on the page)'],
+  dv('a', { question: 'Brand named only in the bio: ticked or unticked card?', recommend: 'Unticked card', action: 'went-ahead', lasting: true, askers: [{ name: 'Partners ticks', state: 'closed' }], options: ['Unticked card (Shown, but not confirmed)', 'Ticked card (Shown as a confirmed partner)', 'Leave it out (One fewer partner on the page)'],
     why: 'About 1 in 20 creator accounts name a brand only in their bio. A ticked card would show it as a confirmed partner.', undo: 'One line, behind the partners switch. Dev only.' }),
-  dv('b', { question: 'Raise the late-lookup cap from 18 s to 20 s?', recommend: '20 s, behind the switch', action: 'went-ahead', askedBy: ['Speed lab'], askedAt: now - 26 * h }),
+  dv('b', { question: 'Raise the late-lookup cap from 18 s to 20 s?', recommend: '20 s, behind the switch', action: 'went-ahead', askedBy: ['Speed lab'], askers: [{ name: 'Speed lab', state: 'idle' }], askedAt: now - 26 * h }),
   dv('c', { question: 'A festival the business sponsors: unticked card or leave it out?', recommend: 'unticked card', action: 'went-ahead', askedBy: ['Events'], askedAt: now - h }),
   dv('d', { question: 'Resync TikTok for creators daily instead of every 2 days?', recommend: 'Daily, creators only', action: 'skipped', lasting: true, askedBy: ['Sync cadence'], askedAt: now - 5 * h,
     options: ['Daily, creators only (+$0.002 a read, about $2 a month)', 'Daily for everyone (About $6 a month)', 'Keep every 2 days (No cost change)'],
