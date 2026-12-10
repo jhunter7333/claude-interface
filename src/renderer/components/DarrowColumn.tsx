@@ -1,3 +1,4 @@
+import { Text } from './TodoDrawer';
 import { displayName, nameMap, realNames } from '../../shared/names';
 import { Words } from './Words';
 import { toneOf } from './Card';
@@ -123,7 +124,7 @@ function TodayPanel({ today, onTodo = () => {}, onTick = () => {} }: { today: To
             <div class="t3" key={t.id}>
               <span class="num">{i + 1}</span>
               <button class="tick" title="Done: removes it" onClick={() => onTick(t)} />
-              <button class="tx" title={t.text} onClick={onTodo}>{t.text.split('\n')[0]}</button>
+              <button class="tx" title={t.text} onClick={onTodo}><Text text={t.text} /></button>
             </div>))
         : <button class="none" onClick={onTodo}>Nothing for today yet. Press T to add one.</button>}
     </div>

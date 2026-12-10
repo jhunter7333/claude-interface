@@ -36,7 +36,7 @@ const sessions: Session[] = [
     summary: sum({ about: 'Reviews the docs.', now: 'All done: the docs are checked and the report is written.', finished: { did: ['Docs checked', 'Report written'], left: [], later: [{ t: 'Recheck the links next week', where: '' }] } }) }),
 ];
 const status = phoneStatus({ sessions, limits: { fiveHour: 12, sevenDay: 36 }, forecast: { runsOutAt: now + 9 * 3_600_000, resetsAt: now + 30 * 3_600_000, lasts: false } }, now);
-const todo = { notes: 'Launch: soft start on a Monday\nRenewal is on the 14th\nNames for the email series: Start Here / First Week', todos: [
+const todo = { notes: 'Launch plan\n• soft start on a Monday\n  • tell the first five by phone\n• renewal is on the 14th\nNames for the email series: Start Here / First Week', todos: [
   { id: 'a', text: 'Finish the release checklist', list: 'today', at: now },
   { id: 'b', text: 'Decide on the corrections report', list: 'today', at: now, sentTo: 'Docs Review', sentAt: now },
   { id: 'c', text: 'Onboarding email series\n- three drafts from Claude\n- needs the new logo\n  - dark and light', list: 'inbox', at: now },

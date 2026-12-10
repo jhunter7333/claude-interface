@@ -1,3 +1,4 @@
+import { notesIndent, notesTyped } from '../../shared/notes';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Todo, TodoList, TodoOp } from '../../shared/types';
 import { todoView, TODAY_MAX } from '../../shared/todos';
@@ -5,7 +6,8 @@ import { dash } from '../store';
 
 
 /** "- " lines are dot points; the first plain line is the title. */
-function Text({ text }: { text: string }) {
+/** A to-do's text: the first line, then "- " lines as dot points (sub-points when indented). Also used by Today's 3 in the corner. */
+export function Text({ text }: { text: string }) {
   const lines = text.split('\n');
   return <span class="tx">{lines.map((l, i) => {
     const m = /^(\s*)[-*•]\s+(.*)$/.exec(l);
@@ -54,9 +56,16 @@ function Notes() {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => { timer.current = null; void api?.setNotes(t).then(() => setSaved(true)); }, 400);
   };
+  // Dot points as you type (owner 10 Dec): "- " becomes •, Enter carries it on, Tab / Shift+Tab move it in and out.
+  const put = (t: HTMLTextAreaElement, r: { v: string; caret: number }) => { t.value = r.v; t.setSelectionRange(r.caret, r.caret); change(r.v); };
   if (v === null) return null;
-  return <div class="notes"><textarea ref={el} class="ed" placeholder="Anything: thoughts, links, names, numbers…" value={v} onInput={e => change((e.target as HTMLTextAreaElement).value)}
-    onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); (e.target as HTMLTextAreaElement).blur(); } }} /><span class="lbl st">{saved ? 'saved' : 'saving…'}</span></div>;
+  return <div class="notes"><textarea ref={el} class="ed" placeholder="Anything: thoughts, links, names, numbers… Start a line with - for dot points" value={v}
+    onInput={e => { const t = e.target as HTMLTextAreaElement, ie = e as unknown as InputEvent; const r = notesTyped(t.value, t.selectionStart, ie.inputType, ie.data); if (r) put(t, r); else change(t.value); }}
+    onKeyDown={e => {
+      const t = e.target as HTMLTextAreaElement;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); t.blur(); }
+      else if (e.key === 'Tab') { const r = notesIndent(t.value, t.selectionStart, e.shiftKey); if (r) { e.preventDefault(); put(t, r); } }
+    }} /><span class="lbl st">{saved ? 'saved' : 'saving…'}</span></div>;
 }
 
 /** To do, layout C (owner 10 Dec): today's 3 at the top, an inbox, then free notes. Ticking deletes, with Undo. Drag items between lists. */

@@ -1,3 +1,4 @@
+import { notesTyped } from '../../shared/notes';
 // The phone's Home Screen page (owner 10 Dec: an Allow button and a basic read-only list), its service worker, and the
 // Scriptable widget. Dark and flat like the board; orange only for "needs you". No data is in these files.
 export const manifest = () => JSON.stringify({ name: 'Sessions', short_name: 'Sessions', start_url: '/', display: 'standalone', background_color: '#0b0b0b', theme_color: '#0b0b0b', icons: [{ src: '/icon.png', sizes: '180x180', type: 'image/png' }] });
@@ -103,6 +104,7 @@ button{all:unset;display:inline-block;margin:12px 0;padding:10px 14px;border:1px
 <main id="view"></main><div id="meta" class="meta"></div><div id="undo" class="undo" hidden><span id="undot"></span><button id="undob">Undo</button></div>
 <script>
 const $ = id => document.getElementById(id), KEY = '${publicKey}', VER = '${ver}';
+${notesTyped.toString()}
 // A newer page on the Mac: reload, so changes arrive without re-adding it (owner 10 Dec).
 async function fresh() { try { const v = await (await fetch('/version', { cache: 'no-store' })).text(); if (VER && v && v !== VER) { location.reload(); return false; } } catch {} return true; }
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
@@ -199,7 +201,7 @@ function todoShell() {
   return '<div class="top"><b>Sessions</b><span id="tdclock"></span></div>' + '<div id="tdtabs">' + tabs(true) + '</div>'
     + '<div class="td"><div class="add"><span class="plus">+</span><textarea id="tdin" rows="1" placeholder="Add an idea or a to-do…"></textarea></div>'
     + '<div class="addto"><button data-to="today">Today</button><button data-to="inbox">Inbox</button><button class="go" id="tdadd">Add</button></div>'
-    + '<div id="tdl"></div><div class="sec"><span>Notes</span><em id="nst"></em></div><textarea id="notes" class="notes" placeholder="Anything that isn\\'t a to-do: thoughts, links, names, numbers…"></textarea></div>';
+    + '<div id="tdl"></div><div class="sec"><span>Notes</span><em id="nst"></em></div><textarea id="notes" class="notes" placeholder="Anything that isn\\'t a to-do. Start a line with - for dot points."></textarea></div>';
 }
 function drawTodo() {
   if (!$('tdl')) { $('view').innerHTML = todoShell(); grow($('notes')); }
@@ -240,6 +242,7 @@ $('view').addEventListener('click', e => {
 $('view').addEventListener('input', e => {
   const t = e.target; if (t.tagName === 'TEXTAREA') grow(t);
   if (t.id !== 'notes') return;
+  const dot = notesTyped(t.value, t.selectionStart, e.inputType, e.data); if (dot) { t.value = dot.v; t.setSelectionRange(dot.caret, dot.caret); grow(t); }
   notesDirty = true; $('nst').textContent = 'saving…'; clearTimeout(notesTimer);
   notesTimer = setTimeout(async () => { const v = t.value; try { await todoCall('/notes', { text: v }); if (todo) todo.notes = v; notesDirty = false; $('nst').textContent = 'saved'; } catch { $('nst').textContent = 'not saved'; } }, 700);
 });
