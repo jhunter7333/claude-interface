@@ -10,7 +10,7 @@ import { dash, sections as splitSections, useBoard } from './store';
 import { closeTerminal } from './components/Terminal';
 import { Card } from './components/Card';
 import type { LoadConversation } from './components/Conversation';
-import { pageCols as colsFor, hasNeighbour, openHeight, openStyle, paginateRows, placeOpen, play, rowsFor, sectionRows, snap, snapGhosts, type Ghost } from './layout';
+import { pageCols as colsFor, hasNeighbour, openHeight, openStyle, paginateRows, placeOpen, play, roomyGrid, rowsFor, sectionRows, snap, snapGhosts, type Ghost } from './layout';
 const OTHER = '\u0000other';
 import { useRef } from 'preact/hooks';
 import { DarrowColumn } from './components/DarrowColumn';
@@ -299,7 +299,8 @@ export function Board({ snapshot, initialExpanded, heights = {}, onUi, onNew = (
     if (from) swap(from, target);
   };
   // Five: one along the top, the other four side by side below (owner 7 Dec).
-  const rc = order.length <= 2 ? order.length : order.length === 5 ? 4 : 2, rr = order.length <= 2 ? 1 : 2;
+  // Two: one above the other on a big board, side by side on a smaller one (owner 10 Dec).
+  const { cols: rc, rows: rr } = roomyGrid(order.length, box.width, box.height);
   const ready = sections.other.filter(s => s.state === 'ready').map(s => s.id);
   const fin = sections.other.filter(isFinished).map(s => s.id);
 

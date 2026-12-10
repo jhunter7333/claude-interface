@@ -178,6 +178,13 @@ export function paginateRows(items: { key: string; section: string }[], o: { col
 
 /** Rows of cards a page holds, from the board's height alone (two rows of cards of a readable height need about
  *  1000 px); 0 (not measured yet) counts as tall. Content never changes it, so pages do not jump as summaries grow. */
+/** The shared screen's grid for 1 to 5 open sessions (owner 7 Dec). Two sit one above the other on a big board (owner 10 Dec:
+ *  side by side on a big screen gave two tall, narrow halves), and side by side where stacked halves would be too short. */
+export function roomyGrid(n: number, width: number, height: number): { cols: number; rows: number } {
+  if (n === 2 && width >= 1800 && height >= 1000) return { cols: 1, rows: 2 };
+  if (n <= 2) return { cols: n, rows: 1 };
+  return { cols: n === 5 ? 4 : 2, rows: 2 };
+}
 export const rowsFor = (height: number) => (height === 0 || height >= 1000 ? 2 : 1);
 
 /** Card rows each section takes on a page: its spots over its columns, and two rows round an open two-by-two card. */

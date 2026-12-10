@@ -5,7 +5,7 @@ afterEach(cleanup);
 import { Card } from '../../src/renderer/components/Card';
 import { foldRows, isFinished, progressOf } from '../../src/renderer/components/Parts';
 import { Blocks, peerOf } from '../../src/renderer/components/Conversation';
-import { placeOpen, colsFor, hasNeighbour, openHeight, openStyle, paginate, pageCols, paginateRows, rowsFor, sectionRows } from '../../src/renderer/layout';
+import { placeOpen, colsFor, hasNeighbour, openHeight, openStyle, paginate, pageCols, paginateRows, rowsFor, sectionRows, roomyGrid } from '../../src/renderer/layout';
 import { buildReply } from '../../src/renderer/components/Questions';
 import type { Session } from '../../src/shared/types';
 import { P2 } from './p2';
@@ -467,4 +467,16 @@ test("the footer shows the session's share of your week an hour; nothing when it
 test("a Stopped card offers Ask what's wrong too", () => {
   const r = render(<Card session={mk({ state: 'idle', turnActive: false, interrupted: true, lastText: 'Moving on:', progress: { done: 1, total: 3, label: 'x', at: 0 } as any })} onToggle={() => {}} onAct={() => {}} now={0} open />);
   expect(r.getByText("Ask what's wrong")).toBeTruthy();
+});
+
+test('owner 10 Dec: two sessions stack one above the other on a big board, side by side on a smaller one', () => {
+  expect(roomyGrid(2, 2200, 1400)).toEqual({ cols: 1, rows: 2 });
+  expect(roomyGrid(2, 1800, 1000)).toEqual({ cols: 1, rows: 2 });
+  expect(roomyGrid(2, 1400, 900)).toEqual({ cols: 2, rows: 1 });
+  expect(roomyGrid(2, 2200, 900)).toEqual({ cols: 2, rows: 1 });
+  expect(roomyGrid(2, 0, 0)).toEqual({ cols: 2, rows: 1 });
+  expect(roomyGrid(1, 2200, 1400)).toEqual({ cols: 1, rows: 1 });
+  expect(roomyGrid(3, 2200, 1400)).toEqual({ cols: 2, rows: 2 });
+  expect(roomyGrid(4, 2200, 1400)).toEqual({ cols: 2, rows: 2 });
+  expect(roomyGrid(5, 2200, 1400)).toEqual({ cols: 4, rows: 2 });
 });
